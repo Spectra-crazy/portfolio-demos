@@ -1,0 +1,762 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'">
+<title>Анализ спектров</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<!--
+THESIS: Ответ читают выравниванием шкал. Спектр — главная шкала прибора, справочники
+и метки — дорожки под ней; отказ от сетки одинаковых карточек, где график был одной из шести.
+OWN-WORLD: гравированный целлулоид (#e9edf0 корпус, #ffffff поверхность), чертёжная тушь #14507e
+как активная шкала и курсор, штриховые деления вместо рамок, Barlow Condensed для шкал,
+JetBrains Mono для измерений, нарисованные штриховые иконки вместо эмодзи.
+STORY: пользователь видит спектр во всю ширину, ведёт курсор — волосяная линия проходит
+через все дорожки, и на одной вертикали читаются длина волны, кант молекулы и линия атома.
+FIRST VIEWPORT: шапка с контекстом (папка, спектры, единицы шкалы), слоты открытых спектров
+с закреплёнными цветами, спектр во всю ширину, под ним рабочие панели текущего режима.
+FORM: номограмма, кандидат 6 моего списка, seed a4e0c638.
+FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, and DESIGN.md
+-->
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
+  <symbol id="ic-folder" viewBox="0 0 16 16"><path d="M1.5 4.2A1.2 1.2 0 0 1 2.7 3h3.1l1.4 1.6h5.1a1.2 1.2 0 0 1 1.2 1.2v6a1.2 1.2 0 0 1-1.2 1.2H2.7a1.2 1.2 0 0 1-1.2-1.2z"/></symbol>
+  <symbol id="ic-folder-open" viewBox="0 0 16 16"><path d="M1.6 12.4V4.2A1.2 1.2 0 0 1 2.8 3h3l1.4 1.6h4.9a1.2 1.2 0 0 1 1.2 1.2v1.4"/><path d="M1.6 12.4 3.5 7.6h11l-1.9 4.8a1.2 1.2 0 0 1-1.1.8H2.8a1.2 1.2 0 0 1-1.2-1.2z"/></symbol>
+  <symbol id="ic-folder-plus" viewBox="0 0 16 16"><path d="M14.5 8.9V5.8a1.2 1.2 0 0 0-1.2-1.2H8.2L6.8 3H3.7a1.2 1.2 0 0 0-1.2 1.2v7.6A1.2 1.2 0 0 0 3.7 13h4.4"/><path d="M12 9.9v4.2M9.9 12h4.2"/></symbol>
+  <symbol id="ic-copy" viewBox="0 0 16 16"><path d="M5.6 5.6V3.2a.8.8 0 0 1 .8-.8h6.4a.8.8 0 0 1 .8.8v6.4a.8.8 0 0 1-.8.8h-2.4"/><path d="M2.4 6.4a.8.8 0 0 1 .8-.8h6.4a.8.8 0 0 1 .8.8v6.4a.8.8 0 0 1-.8.8H3.2a.8.8 0 0 1-.8-.8z"/></symbol>
+  <symbol id="ic-doc" viewBox="0 0 16 16"><path d="M3.4 2.4h5.4l3.8 3.8v7.4a.8.8 0 0 1-.8.8H3.4a.8.8 0 0 1-.8-.8V3.2a.8.8 0 0 1 .8-.8z"/><path d="M8.6 2.4v3.9h3.9M5.2 9.2h5.6M5.2 11.4h4"/></symbol>
+  <symbol id="ic-spark" viewBox="0 0 16 16"><path d="M8 1.6 9.5 6l4.4 1.5-4.4 1.5L8 13.4 6.5 9 2.1 7.5 6.5 6z"/><path d="M12.9 1.4v2.4M11.7 2.6h2.4"/></symbol>
+  <symbol id="ic-up" viewBox="0 0 16 16"><path d="M8 13V3.4M3.9 7.5 8 3.4l4.1 4.1"/></symbol>
+  <symbol id="ic-refresh" viewBox="0 0 16 16"><path d="M13.7 6.6A5.8 5.8 0 0 0 3.2 5.1M2.3 9.4a5.8 5.8 0 0 0 10.5 1.5"/><path d="M13.9 2.8v3.8h-3.8M2.1 13.2V9.4h3.8"/></symbol>
+  <symbol id="ic-external" viewBox="0 0 16 16"><path d="M9.4 2.3h4.3v4.3M13.7 2.3 7.6 8.4M12 9.6v3.1a1 1 0 0 1-1 1H3.3a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h3.1"/></symbol>
+  <symbol id="ic-cloud" viewBox="0 0 16 16"><path d="M4.4 12.6a2.9 2.9 0 0 1-.3-5.8 3.9 3.9 0 0 1 7.5-.9 2.9 2.9 0 0 1 .3 5.7z"/></symbol>
+  <symbol id="ic-cloud-check" viewBox="0 0 16 16"><path d="M4.4 11.4a2.7 2.7 0 0 1-.3-5.4 3.7 3.7 0 0 1 7-.8 2.7 2.7 0 0 1 .5 5.3"/><path d="M5.9 12.4 7.4 14l3-3.4"/></symbol>
+  <symbol id="ic-cloud-down" viewBox="0 0 16 16"><path d="M4.4 10.8a2.7 2.7 0 0 1-.3-5.4 3.7 3.7 0 0 1 7-.8 2.7 2.7 0 0 1 .5 5.3"/><path d="M8 8.6v5.1m-1.9-1.9L8 13.7l1.9-1.9"/></symbol>
+  <symbol id="ic-disk" viewBox="0 0 16 16"><path d="M2.4 3.6a1.2 1.2 0 0 1 1.2-1.2h6.6l3.4 3.4v6.6a1.2 1.2 0 0 1-1.2 1.2H3.6a1.2 1.2 0 0 1-1.2-1.2z"/><path d="M5.2 2.4v3.8h4.6V2.4M5.2 13.6v-3.9h5.6v3.9"/></symbol>
+  <symbol id="ic-note" viewBox="0 0 16 16"><path d="M3.2 2.6h6.2l3.4 3.4v7.4a.6.6 0 0 1-.6.6H3.2a.6.6 0 0 1-.6-.6V3.2a.6.6 0 0 1 .6-.6z"/><path d="M9.2 2.6V6h3.4M5.2 8.6h5.6M5.2 11h3.6"/></symbol>
+  <symbol id="ic-upload" viewBox="0 0 16 16"><path d="M2.4 10.6v2.2a1 1 0 0 0 1 1h9.2a1 1 0 0 0 1-1v-2.2"/><path d="M8 2.2v8.4M4.9 5.3 8 2.2l3.1 3.1"/></symbol>
+  <symbol id="ic-plus" viewBox="0 0 16 16"><path d="M8 3.2v9.6M3.2 8h9.6"/></symbol>
+  <symbol id="ic-x" viewBox="0 0 16 16"><path d="M3.8 3.8l8.4 8.4M12.2 3.8l-8.4 8.4"/></symbol>
+  <symbol id="ic-lock" viewBox="0 0 16 16"><rect x="3.2" y="7" width="9.6" height="6.8" rx="1"/><path d="M5.4 7V4.9a2.6 2.6 0 0 1 5.2 0V7"/></symbol>
+  <symbol id="ic-unlock" viewBox="0 0 16 16"><rect x="3.2" y="7" width="9.6" height="6.8" rx="1"/><path d="M5.4 7V4.9a2.6 2.6 0 0 1 5.2 0"/></symbol>
+  <symbol id="ic-search" viewBox="0 0 16 16"><circle cx="7.1" cy="7.1" r="4.4"/><path d="M10.4 10.4 13.6 13.6"/></symbol>
+  <symbol id="ic-book" viewBox="0 0 16 16"><path d="M2.4 3.1a1 1 0 0 1 1-1H7a1.6 1.6 0 0 1 1 1.4v9.4a1.3 1.3 0 0 0-1-1.1H3.4a1 1 0 0 1-1-1z"/><path d="M13.6 3.1a1 1 0 0 0-1-1H9a1.6 1.6 0 0 0-1 1.4v9.4a1.3 1.3 0 0 1 1-1.1h3.6a1 1 0 0 0 1-1z"/></symbol>
+  <symbol id="ic-atom" viewBox="0 0 16 16"><circle cx="8" cy="8" r="1.4"/><ellipse cx="8" cy="8" rx="6.2" ry="2.6"/><ellipse cx="8" cy="8" rx="6.2" ry="2.6" transform="rotate(60 8 8)"/><ellipse cx="8" cy="8" rx="6.2" ry="2.6" transform="rotate(120 8 8)"/></symbol>
+  <symbol id="ic-ruler" viewBox="0 0 16 16"><path d="M1.9 10.2 10.2 1.9l3.9 3.9-8.3 8.3z"/><path d="M4.6 7.5 6 8.9M6.8 5.3 8.2 6.7M9 3.1l1.4 1.4"/></symbol>
+  <symbol id="ic-temp" viewBox="0 0 16 16"><path d="M9.6 8.9V3.1a1.6 1.6 0 1 0-3.2 0v5.8a3.1 3.1 0 1 0 3.2 0z"/><circle cx="8" cy="11.4" r="1.2" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="ic-eye" viewBox="0 0 16 16"><path d="M.9 8S3.5 3.4 8 3.4 15.1 8 15.1 8 12.5 12.6 8 12.6.9 8 .9 8z"/><circle cx="8" cy="8" r="2.1"/></symbol>
+  <symbol id="ic-chevron" viewBox="0 0 16 16"><path d="M5.4 3.6 9.8 8l-4.4 4.4"/></symbol>
+  <symbol id="ic-alert" viewBox="0 0 16 16"><path d="M8 1.9 15.1 14H.9z"/><path d="M8 6.2v3.4"/><circle cx="8" cy="11.7" r=".8" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="ic-check" viewBox="0 0 16 16"><path d="M2.8 8.4 6.2 11.8l7-7.6"/></symbol>
+</defs></svg>
+
+<header class="rig-head">
+  <div class="rig-head__mark">
+    <h1>Анализ спектров</h1>
+    <p class="rig-head__sub" id="appSub">оптическая эмиссионная спектроскопия плазмы</p>
+  </div>
+  <!-- Режим программы. «Звёзды» — для занятий: свои спектры Солнца и звёзд
+       вместо рабочей папки, линии элементов и температура по кривой Планка;
+       отчёт и пакетный анализ там не нужны и спрятаны. В основной версии
+       переключателя нет: он появляется только при запуске с ключом --stars. -->
+  <div class="app-switch" role="group" aria-label="Режим программы">
+    <button type="button" data-app-mode="plasma" aria-pressed="true" title="Спектры плазмы из рабочей папки: метки, температуры, отчёты">Плазма</button>
+    <button type="button" data-app-mode="stars" aria-pressed="false" title="Спектры Солнца и звёзд: чья каждая линия и температура по кривой Планка">Звёзды</button>
+  </div>
+  <dl class="rig-ctx" id="rigCtx">
+    <div class="rig-ctx__item"><dt>Папка</dt><dd id="dirPath">—</dd></div>
+    <div class="rig-ctx__item"><dt>Открыто</dt><dd id="fInfo">—</dd></div>
+    <div class="rig-ctx__item"><dt>Шкала</dt><dd id="ctxUnits">—</dd></div>
+  </dl>
+</header>
+
+<main id="spec-app">
+
+  <!-- ============ ИСТОЧНИК ============ -->
+  <section class="panel panel--fold plasma-only" aria-labelledby="lbl-source">
+    <details id="srcFold" open>
+    <summary class="scale-label" id="lbl-source"><svg class="i i--sm"><use href="#ic-folder"/></svg>Источник<span id="srvInfo" class="status"></span></summary>
+
+    <div class="row">
+      <button id="srvRefresh"><svg class="i"><use href="#ic-refresh"/></svg>Обновить</button>
+      <button id="dirChoose" title="Выбрать рабочую папку. Укажите папку в OneDrive или Google Drive — файлы будут синхронизироваться между устройствами"><svg class="i"><use href="#ic-folder"/></svg>Папка…</button>
+      <button id="dirOpen" title="Открыть рабочую папку в проводнике"><svg class="i"><use href="#ic-external"/></svg>Проводник</button>
+
+      <div class="spacer"></div>
+      <label title="Для файлов .raw8 и .rwd8 (Avantes): вычитать записанный в файле тёмновой ток. В .rwd8 он есть всегда, поэтому вычитание включено по умолчанию"><input type="checkbox" id="raw8Dark" checked> Avantes: вычесть тёмновой</label>
+      <label><input type="checkbox" id="useBg"> Вычесть фон</label>
+      <select id="bgSelect" disabled aria-label="Спектр фона"></select>
+      <label for="bgK">k=</label><input id="bgK" type="number" step="0.01" value="1.00" style="width:72px" disabled aria-label="Коэффициент вычитания фона">
+    </div>
+
+    <div class="row row--divided">
+      <span class="scale-label" style="margin:0"><svg class="i i--sm"><use href="#ic-cloud"/></svg>Google Drive</span>
+      <button id="gdSignIn" title="Вход через браузер. Приложение получит доступ только к файлам, которые само создаст">Войти</button>
+      <button id="gdSync" title="Обновить список файлов из облака"><svg class="i"><use href="#ic-refresh"/></svg>Обновить список</button>
+      <button id="gdUpload" title="Скопировать папку с компьютера в рабочую папку — файлы появятся в проводнике сразу, — а затем выгрузить их в Google Drive в фоне"><svg class="i"><use href="#ic-upload"/></svg>Добавить папку…</button>
+      <button id="gdSignOut" class="quiet">Выйти</button>
+      <button id="gdClearCache" class="quiet" title="Удалить скачанные копии облачных файлов">Очистить кэш</button>
+      <span id="gdStatus" class="status"></span>
+    </div>
+    <div id="gdProgress" class="status" role="status" aria-live="polite"></div>
+
+    <div class="fbrowse" id="fbrowse">
+      <div class="fbrowse__bar">
+        <button id="fbUp" class="quiet" title="На уровень выше (Backspace)" aria-label="На уровень выше"><svg class="i"><use href="#ic-up"/></svg></button>
+        <nav id="fbCrumbs" class="crumbs" aria-label="Путь в рабочей папке"></nav>
+        <div class="spacer"></div>
+        <div class="fbrowse__find">
+          <svg class="i i--sm" aria-hidden="true"><use href="#ic-search"/></svg>
+          <input id="fbFilter" type="search" placeholder="Поиск по всем папкам" aria-label="Поиск спектра по имени во всех папках">
+        </div>
+        <button id="fbNewFolder"><svg class="i"><use href="#ic-folder-plus"/></svg>Новая папка</button>
+      </div>
+
+      <div id="fbFolders" class="fbrowse__folders"></div>
+      <div id="srvList" class="fbrowse__files"></div>
+    </div>
+
+    <div class="row row--divided">
+      <label for="srvUpload">Добавить в «<b id="fbTargetName">корень</b>» файлы с компьютера</label>
+      <input id="srvUpload" type="file" accept=".txt,.xlsx,.raw8,.rwd8" multiple aria-label="Выбрать файлы с компьютера">
+      <button id="btnSrvUpload"><svg class="i"><use href="#ic-plus"/></svg>Добавить</button>
+      <span id="srvUploadMsg" class="status"></span>
+    </div>
+    <p class="hint">Выбранные файлы копируются в рабочую папку — оригиналы остаются там, где лежали.</p>
+
+    <div class="row row--divided">
+      <label for="noteFile">Заметка к спектру</label>
+      <select id="noteFile" style="min-width:260px"></select>
+      <span id="noteMsg" class="status" role="status" aria-live="polite"></span>
+    </div>
+    <textarea id="noteText" rows="3" aria-label="Текст заметки к выбранному спектру"
+      placeholder="Условия съёмки, наблюдения, выводы. Сохраняется само; при подключённом Drive синхронизируется."
+      style="width:100%;margin-top:var(--s-2)"></textarea>
+    </details>
+  </section>
+
+  <!-- ============ ЗВЁЗДЫ: СПЕКТРЫ ============ -->
+  <section id="starsSource" class="panel stars-only" aria-labelledby="lbl-stars">
+    <h2 class="scale-label" id="lbl-stars"><svg class="i i--sm"><use href="#ic-folder-open"/></svg>Солнце и звёзды<span id="starsListMsg" class="status"></span></h2>
+    <div id="starsList" class="stars-list" role="group" aria-label="Спектры Солнца и звёзд"></div>
+    <div class="row">
+      <button id="starsRiddle" type="button" title="Открыть случайную звезду без подписи: зал угадывает класс по спектру">Загадка</button>
+      <button id="starsAnswer" type="button" class="primary" hidden title="Показать, какая это звезда">Ответ</button>
+      <span id="starsRiddleMsg" class="status" role="status" aria-live="polite"></span>
+    </div>
+    <p class="hint">Щелчок открывает спектр, повторный — убирает. Солнце — спектр TSIS-1 в Вт/(м²·нм), разрешение 0.005 нм (ниже 374 нм — 0.025 нм);
+      звёзды — библиотека Пиклза, разрешение около 1 нм, поток в относительных единицах. Порядок — от горячих к холодным.
+      Ультрафиолет (у Солнца с 202 нм, у звёзд с 115 нм) снят из космоса: с Земли его не видно — его поглощает озон.</p>
+  </section>
+
+  <!-- ============ ГЛАВНАЯ ШКАЛА ============ -->
+  <section class="rig-scale" aria-labelledby="lbl-scale">
+    <div class="rig-scale__bar">
+      <h2 class="scale-label" id="lbl-scale" style="margin:0"><svg class="i i--sm"><use href="#ic-ruler"/></svg>Спектр</h2>
+      <div id="slots" class="slots" role="list" aria-label="Открытые спектры"></div>
+      <div class="spacer"></div>
+      <button id="marksLock" class="lockbtn" type="button" aria-pressed="true"
+        title="Метки закреплены. Разблокируйте, чтобы двигать границы полос прямо на графике">
+        <svg class="i i--sm"><use href="#ic-lock"/></svg><span id="marksLockText">Метки закреплены</span>
+      </button>
+      <input id="fInput" type="file" accept=".txt,.xlsx,.raw8,.rwd8" multiple aria-label="Открыть файл, не копируя его в рабочую папку" style="max-width:200px">
+    </div>
+
+    <div id="plot" class="rig-plot"></div>
+
+    <div class="rig-scale__foot">
+      <label for="smoothW">Сглаживание</label>
+      <input id="smoothW" type="number" value="1" min="1" max="51" step="2" style="width:64px">
+      <label><input type="checkbox" id="logY"> Логарифм по Y</label>
+      <label><input id="snapMin" type="checkbox" checked> Привязка к минимумам</label>
+
+      <div class="spacer"></div>
+
+      <span id="peakEntry" class="foot-entry">
+        <label for="manualCh">Пик в канале</label>
+        <input id="manualCh" type="number" min="0" style="width:84px">
+        <button id="addPeak">Поставить</button>
+      </span>
+
+      <span id="markEntry" class="foot-entry">
+        <label for="manualLambda">Метка на λ</label>
+        <input id="manualLambda" type="number" step="0.01" min="0" style="width:96px"
+               placeholder="нм" title="Поставить метку точно на длину волны, не целясь мышью. Enter — поставить">
+        <button id="addMarkAt">Поставить</button>
+      </span>
+
+      <button id="clearBtn" class="danger" title="Убирает то, что стоит на графике: в режиме «Пики / ROI» — пики, в режиме «Анализ линий» — метки"><svg class="i"><use href="#ic-x"/></svg>Очистить</button>
+
+      <label for="modeSel" class="plasma-only">Режим</label>
+      <select id="modeSel" class="plasma-only">
+        <option value="peaks">Пики / ROI</option>
+        <option value="ratio">Отношение 2 спектров</option>
+        <option value="transmission">Зависимость пропускания</option>
+        <option value="lines" selected>Анализ линий</option>
+      </select>
+    </div>
+  </section>
+
+  <!-- ============ ЗВЁЗДЫ: ЛИНИИ И ТЕМПЕРАТУРА ============ -->
+  <section id="starsTools" class="panel stars-only" aria-labelledby="lbl-star-lines">
+    <div class="row">
+      <label class="scale-label" id="lbl-star-lines" style="margin:0" title="Вертикальные линии через весь график: какой элемент даёт каждую тёмную линию. Таблица Мура, Миннарта и Хаутгаста (1966) — отождествлённые линии Солнца 337–733 нм; чем толще и темнее линия, тем она сильнее в спектре Солнца. Для звёзд класса M — канты TiO"><input type="checkbox" id="starOn"> Линии Солнца и звёзд</label>
+      <span id="starMsg" class="status" role="status" aria-live="polite"></span>
+    </div>
+    <div id="starGroups" class="overlay-grid"></div>
+
+    <div class="row row--divided">
+      <span class="scale-label" style="margin:0"><svg class="i i--sm"><use href="#ic-temp"/></svg>Температура по АЧТ</span>
+      <label for="bbDs">спектр</label>
+      <select id="bbDs" style="min-width:170px"></select>
+      <label for="bbRange">участок</label>
+      <select id="bbRange" title="По какой части спектра подбирать кривую. У холодных звёзд ультрафиолет задавлен линиями металлов и уводит температуру вниз, у горячих только в ультрафиолете виден максимум">
+        <option value="vis" selected>видимый свет, 380–750 нм</option>
+        <option value="visir">видимый и ближний ИК, 380–1000 нм</option>
+        <option value="all">весь спектр</option>
+        <option value="view">участок на графике</option>
+      </select>
+      <button id="bbFit" class="primary" title="Подобрать кривую Планка, лучше всего ложащуюся на спектр: по верхней огибающей, чтобы линии поглощения не тянули кривую вниз">Подобрать</button>
+      <label for="bbT">T, K</label>
+      <input id="bbT" type="number" min="1500" max="80000" step="100" style="width:96px">
+      <input id="bbSlider" type="range" min="0" max="1000" step="1" style="width:240px" aria-label="Температура абсолютно чёрного тела">
+      <label><input type="checkbox" id="bbShow"> Кривая на графике</label>
+    </div>
+    <p id="bbMsg" class="hint"></p>
+  </section>
+
+  <!-- ============ АГЕНТ ============ -->
+  <!-- Помощник стоит сразу под графиком: разговор о спектре идёт с оглядкой
+       на сам спектр, и прокручивать туда-обратно при этом не приходится. -->
+  <section id="agentPanel" class="panel panel--fold" aria-labelledby="lbl-agent">
+    <details id="agFold">
+    <summary class="scale-label" id="lbl-agent"><svg class="i i--sm"><use href="#ic-spark"/></svg>Помощник<span id="agAction" class="status"></span></summary>
+
+    <div class="row">
+      <label for="agProvider" title="Ключи и выбранные модели хранятся у каждого помощника свои — переключение ничего не стирает">Помощник</label>
+      <select id="agProvider" style="min-width:190px"></select>
+      <span id="agProviderMsg" class="status"></span>
+    </div>
+
+    <div class="row">
+      <label for="agProxyMode" title="Домены обоих помощников напрямую из России недоступны. Локальный прокси (Happ, v2rayN) выставляет системные настройки — режим «системный» их подхватит">Соединение</label>
+      <select id="agProxyMode" style="min-width:190px">
+        <option value="system">системный прокси</option>
+        <option value="manual">указать вручную</option>
+        <option value="direct">напрямую</option>
+      </select>
+      <input id="agProxyUrl" type="text" placeholder="http://127.0.0.1:10809" style="width:200px" aria-label="Адрес прокси" hidden>
+      <button id="agProxyTest"><svg class="i"><use href="#ic-refresh"/></svg>Проверить связь</button>
+      <span id="agProxyMsg" class="status" role="status" aria-live="polite"></span>
+    </div>
+
+    <div id="agGate" hidden>
+      <p class="hint">Расшифровка спектра языковой моделью. Помощник сам обращается к NIST и справочнику
+        Пирса, спрашивает вас об условиях опыта и ставит метки на график. Каждое отождествление он обязан
+        подкрепить источником — то, что источником не подтверждено, он помечает как предположение.</p>
+      <div class="row">
+        <label for="agKey" id="agKeyLabel">Ключ API</label>
+        <input id="agKey" type="password" autocomplete="off" spellcheck="false" placeholder="вставьте ключ" style="width:320px">
+        <button id="agKeySave" class="primary">Сохранить</button>
+        <span id="agKeyState" class="status"></span>
+      </div>
+      <p class="hint">Ключ хранится в данных приложения и шифруется средствами Windows. В рабочую папку
+        и в Google Drive он не попадает.</p>
+    </div>
+
+    <div id="agChat" hidden>
+      <div class="row">
+        <label for="agModel">Модель</label>
+        <select id="agModel" style="min-width:220px"></select>
+        <button id="agModelsLoad" class="quiet" title="Спросить у провайдера, какие модели доступны этому ключу"><svg class="i"><use href="#ic-refresh"/></svg>Обновить список</button>
+        <span id="agModelMsg" class="status"></span>
+        <label for="agEffort" id="agEffortLabel" title="Насколько глубоко модель обдумывает каждый ход. Выше — точнее, но дольше и дороже. Есть только у Claude" hidden>усилия</label>
+        <select id="agEffort" style="min-width:110px" hidden>
+          <option value="low">низкие</option>
+          <option value="medium">средние</option>
+          <option value="high">высокие</option>
+          <option value="xhigh">повышенные</option>
+          <option value="max">предельные</option>
+        </select>
+        <label for="agSteps" title="Сколько обращений к инструментам помощник может сделать за один запрос. Полный разбор спектра занимает около двадцати">шагов</label>
+        <input id="agSteps" type="number" min="5" max="120" step="5" value="30" style="width:72px">
+        <div class="spacer"></div>
+        <span id="agUsage" class="status"></span>
+        <button id="agReset" class="quiet" title="Начать разговор заново">Очистить</button>
+      </div>
+
+      <div id="agLog" class="ag-log" role="log" aria-live="polite" aria-label="Разговор с помощником"></div>
+
+      <div class="row ag-presets">
+        <button data-ag-preset="Расшифруй открытый спектр. Начни с условий опыта.">Расшифровать спектр</button>
+        <button data-ag-preset="Найди в спектре молекулярные полосы и проверь их по справочнику Пирса.">Найти молекулярные полосы</button>
+        <button data-ag-preset="Какие пики остались неотождествлёнными и почему?">Что осталось неясным</button>
+      </div>
+
+      <div class="ag-compose">
+        <textarea id="agInput" rows="2" placeholder="Спросите о спектре. Ctrl+Enter — отправить" aria-label="Сообщение помощнику"></textarea>
+        <button id="agSend" class="primary">Отправить</button>
+        <button id="agStop" class="quiet" hidden>Прервать</button>
+      </div>
+    </div>
+    </details>
+  </section>
+
+  <div id="ratioPanel" class="panel" style="display:none" aria-labelledby="lbl-ratio">
+    <h2 class="scale-label" id="lbl-ratio">Отношение спектров</h2>
+    <div id="ratioInfo">Выберите режим отношения или пропускания.</div>
+  </div>
+
+  <!-- ============ АНАЛИЗ ЛИНИЙ ============ -->
+  <section id="linesPanel" class="panel" aria-labelledby="lbl-lines">
+    <h2 class="scale-label" id="lbl-lines"><svg class="i i--sm"><use href="#ic-atom"/></svg>Метки линий</h2>
+
+    <div class="row">
+      <button id="lmSpread" title="Скопировать метки текущего спектра на все остальные открытые. Отождествление делается один раз, а измеряется на каждом спектре серии"><svg class="i"><use href="#ic-copy"/></svg>Перенести на все спектры</button>
+      <span id="lmSpreadMsg" class="status" role="status" aria-live="polite"></span>
+    </div>
+
+    <div class="row">
+      <label for="lineSubMode">Тип метки</label>
+      <select id="lineSubMode">
+        <option value="atomic" selected>Линейчатый (атомарный)</option>
+        <option value="molecular">Молекулярный (диапазон)</option>
+      </select>
+      <span id="linesHint" class="hint">Кликните по графику, чтобы поставить метку.</span>
+
+      <div class="spacer"></div>
+      <button id="lmUndo" class="quiet" disabled>Отменить</button>
+      <button id="lmShowAll" class="quiet">Показать все</button>
+      <button id="lmHideAll" class="quiet">Скрыть все</button>
+      <button id="lmClearAll" class="danger">Удалить все</button>
+    </div>
+
+    <div id="linesTable" style="margin-top:var(--s-3)"></div>
+
+    <div class="row row--divided">
+      <label for="marksSel">Разметка</label>
+      <select id="marksSel" style="min-width:170px"></select>
+      <button id="marksApply">Загрузить</button>
+      <button id="marksDeleteServer" class="danger" title="Удалить сохранённую разметку">Удалить</button>
+      <label for="marksLabel">Имя</label>
+      <input id="marksLabel" type="text" placeholder="новая разметка" style="width:170px">
+      <button id="marksSave" class="primary" title="Сохранить под текущим именем (если имя изменено — переименовать)">Сохранить</button>
+      <button id="marksSaveCopy" title="Сохранить как копию, текущая остаётся">Копия</button>
+      <span id="marksMsg" class="status" role="status" aria-live="polite"></span>
+    </div>
+
+    <div class="row row--divided">
+      <span class="scale-label" style="margin:0">Табличные канты</span>
+      <button id="ovAllOn" class="quiet">Все</button>
+      <button id="ovAllOff" class="quiet">Ни одного</button>
+      <label><input type="checkbox" id="ovHideLabels"> Без подписей</label>
+    </div>
+    <div id="overlayGrid" class="overlay-grid"></div>
+  </section>
+
+  <!-- ============ ОТЧЁТ ============ -->
+  <section class="panel panel--fold plasma-only" aria-labelledby="lbl-report">
+    <details id="repFold">
+    <summary class="scale-label" id="lbl-report"><svg class="i i--sm"><use href="#ic-doc"/></svg>Отчёт<span id="repMsg" class="status" role="status" aria-live="polite"></span></summary>
+
+    <p class="hint">Документ Word по видимому спектру — тот же, что собирают отчёты по факелу
+      и капилляру: условия, температура газа по OH и N₂, расшифровка, температура возбуждения
+      по Ar I, ширина линий водорода и плотность электронов. Пустых разделов не бывает: раздел
+      появляется, только если величина определилась. Считается по тем же правилам, что в
+      скриптах, — готовить что-то руками заранее не нужно.</p>
+
+    <div class="row">
+      <label for="repTitle">Заголовок</label>
+      <input id="repTitle" type="text" placeholder="имя спектра" style="width:320px">
+      <label title="По умолчанию всё считается заново по правилам отчёта — документ для одного спектра всегда один и тот же. С галочкой в документ идёт то, что вы подобрали в этой сессии: подгонка, метки больцман-плота, измерения водорода"><input type="checkbox" id="repManual"> Брать ручную подгонку и метки</label>
+      <div class="spacer"></div>
+      <button id="repWord" class="primary" title="Условия, температура газа по OH и N₂, расшифровка, температура возбуждения по Ar I, водород. Только числа, рисунки и ссылки — формулы и критерии в «Методике обработки спектров»"><svg class="i"><use href="#ic-doc"/></svg>Сохранить Word…</button>
+    </div>
+
+    <div class="row">
+      <label for="repConditions">Условия опыта</label>
+      <input id="repConditions" type="text" style="flex:1 1 auto;min-width:0"
+        placeholder="СВЧ-разряд в кварцевом капилляре, поверхностная волна, 1.2 кВт, аргон">
+    </div>
+
+    <pre id="repLog" class="hint" style="max-height:200px;overflow:auto;white-space:pre-wrap;margin:6px 0 0"></pre>
+    </details>
+  </section>
+
+  <!-- ============ ПАКЕТНЫЙ АНАЛИЗ ============ -->
+  <section class="panel panel--fold plasma-only" aria-labelledby="lbl-batch">
+    <details id="batchFold">
+    <summary class="scale-label" id="lbl-batch"><svg class="i i--sm"><use href="#ic-doc"/></svg>Пакетный анализ<span id="batchMsg" class="status" role="status" aria-live="polite"></span></summary>
+
+    <p class="hint">Разбор серии спектров без открытия их по одному: температура по полосам,
+      расшифровка, температура возбуждения, водород — и документ Word на каждый спектр.
+      Считает тот же код, что и отчёты из командной строки, поэтому документ получается
+      такой же. Спектры берутся с диска, открывать их в окне не нужно.</p>
+
+    <div class="row">
+      <button id="batchPickFiles"><svg class="i"><use href="#ic-folder"/></svg>Выбрать спектры…</button>
+      <button id="batchPickDir"><svg class="i"><use href="#ic-folder"/></svg>Выбрать папку…</button>
+      <label title="Искать спектры и во вложенных папках выбранной"><input type="checkbox" id="batchNested"> С вложенными папками</label>
+      <span id="batchCount" class="status"></span>
+    </div>
+
+    <div class="row">
+      <label>Что делать</label>
+      <label title="Документ Word на каждый выбранный спектр"><input type="checkbox" id="batchEach" checked> Отчёт по каждому спектру</label>
+      <label title="Один документ на всю серию: температуры против положения световода, все приборы на одном графике. Нужны имена файлов с положением, например EVA_-4mm"><input type="checkbox" id="batchCompare"> Сравнение по положению</label>
+    </div>
+
+    <div class="row">
+      <label>Что считать</label>
+      <label title="Вращательная температура по OH A–X и N₂ C–B на 300–325 нм"><input type="checkbox" id="batchBands" checked> Полосы</label>
+      <label title="Отождествление линий и полос со справочниками"><input type="checkbox" id="batchDecode" checked> Расшифровка</label>
+      <label title="Больцман-плот по линиям Ar I"><input type="checkbox" id="batchExc" checked> Возбуждение</label>
+      <label title="Ширина Hβ и Hα, плотность электронов"><input type="checkbox" id="batchHyd" checked> Водород</label>
+    </div>
+
+    <div class="row">
+      <label for="batchCond">Описание опыта</label>
+      <textarea id="batchCond" rows="3" style="flex:1 1 auto;min-width:0;font:inherit"
+        title="Пишется в отчёт строкой условий. Из него же берутся газ, давление, T газа, дата съёмки и прибор — что извлечено, видно строкой ниже"
+        placeholder="Свободно: разряд, газ и давление, образец, дата съёмки, прибор. Например: СВЧ-разряд в аргоне при 1 атм, испаряется порошок оливина; снято 22.06.2026 на 80V"></textarea>
+    </div>
+    <div class="row"><span id="batchParsed" class="hint"></span></div>
+
+    <div class="row">
+      <label for="batchDevice">Прибор</label>
+      <select id="batchDevice" title="Для .txt и .xlsx без шапки: по прибору берутся аппаратная функция и чувствительность. У .raw8 прибор записан в файле">
+        <option value="">из файла или описания</option>
+        <option value="0802080U1">80V (0802080U1)</option>
+        <option value="0802081U1">81_down (0802081U1)</option>
+        <option value="2109525U1">EVA (2109525U1)</option>
+        <option value="2109527U2">DualUV (2109527U2)</option>
+        <option value="2109528U2">DualV (2109528U2)</option>
+      </select>
+      <label for="batchDate">Дата съёмки</label>
+      <input id="batchDate" type="date" title="Для .txt и .xlsx: по дате выбираются поправка шкалы и ширина прибора своей эпохи. Без неё водород считается без приборной ширины">
+      <label title="Поправка шкалы длин волн по линиям Ar I этого же спектра — когда поправки своей эпохи у прибора нет. За участком, где лежат линии, прямая продолжена, и в отчёте указан участок"><input type="checkbox" id="batchArScale"> Шкала по аргону</label>
+      <label title="Раздел с рисунком: сырой сигнал и кривая спектральной чувствительности прибора на одном поле — когда широкая структура сигнала может быть ходом чувствительности"><input type="checkbox" id="batchRespFig"> Рисунок чувствительности</label>
+      <label title="Аппаратная функция для водорода — по линиям Ar I этого же спектра, а не из профиля прибора. Когда своей эпохи ширин у прибора нет (выгрузка без даты, старый спектр). Это оценка сверху, и в отчёте указан разброс плотности от неё"><input type="checkbox" id="batchArWidth"> Ширина прибора по аргону</label>
+      <label title="Не делить на пропускание синего световода — когда неизвестно, какой световод стоял. Чувствительность прибора учитывается всё равно"><input type="checkbox" id="batchNoFiber"> Световод неизвестен</label>
+      <label for="batchT">T газа, К</label>
+      <input id="batchT" type="number" value="" placeholder="не известна" min="300" max="20000" step="100" style="width:100px"
+        title="Нужна для доплеровской и столкновительной ширины при расчёте плотности электронов. Не известна — считается при 3000 K, и в отчёте сказано, во что обходится 1000 и 6000 K">
+      <label for="batchHb">Окно Hβ, нм</label>
+      <input id="batchHb" type="text" value="1.5,0.8" style="width:90px"
+        title="Влево и вправо от вершины. Несимметричное окно нужно, когда рядом горб фона">
+      <label title="Таблицы данных к рисункам уходят на Google Диск. Без входа в Google строка в отчёте скажет, что не выгружены"><input type="checkbox" id="batchDrive" checked> Выгружать данные на Диск</label>
+    </div>
+
+    <div class="row">
+      <label for="batchOut">Куда класть</label>
+      <input id="batchOut" type="text" style="flex:1 1 auto;min-width:0" placeholder="по умолчанию — папка «Отчёты»">
+      <button id="batchRun" class="primary"><svg class="i"><use href="#ic-doc"/></svg>Посчитать</button>
+      <button id="batchStop" class="quiet" disabled>Остановить</button>
+    </div>
+
+    <pre id="batchLog" class="hint" style="max-height:260px;overflow:auto;white-space:pre-wrap;margin:6px 0 0"></pre>
+    </details>
+  </section>
+
+  <!-- ============ СПРАВОЧНИКИ ============ -->
+  <section id="refPanel" class="panel" aria-labelledby="lbl-ref">
+    <h2 class="scale-label" id="lbl-ref"><svg class="i i--sm"><use href="#ic-book"/></svg>Справочники — что за линия на этой длине волны</h2>
+
+    <div class="row">
+      <span class="ref-src"><svg class="i i--sm"><use href="#ic-atom"/></svg>NIST · атомы</span>
+      <label for="nistLambda">λ, нм</label>
+      <input id="nistLambda" type="number" step="0.01" placeholder="588.83" style="width:100px">
+      <label for="nistTol">±</label>
+      <input id="nistTol" type="number" value="0.3" step="0.05" min="0.01" style="width:64px">
+      <label for="nistElements" title="Через точку с запятой. Без римской цифры берутся все стадии ионизации">элементы</label>
+      <input id="nistElements" type="text" value="Ar; Cu; Fe; N; O; H" style="width:200px">
+      <button id="nistIdentify" class="primary"><svg class="i"><use href="#ic-search"/></svg>Определить</button>
+      <button id="nistFromMark" title="Подставить длину волны выбранной метки">Из метки</button>
+      <label class="stars-only" title="Щелчок по впадине ставит метку в её дно и сразу ищет кандидатов в NIST — порядок по ожидаемой силе линии в атмосфере звезды"><input type="checkbox" id="nistOnClick" checked> по щелчку на графике</label>
+      <button id="nistOpenBtn" class="quiet" title="Открыть базу NIST в отдельном окне"><svg class="i"><use href="#ic-external"/></svg>NIST</button>
+      <span id="nistMsg" class="status" role="status" aria-live="polite"></span>
+    </div>
+    <div id="nistResults" class="ref-out"></div>
+
+    <div class="row row--divided">
+      <span class="ref-src"><svg class="i i--sm"><use href="#ic-book"/></svg>Молекулы · канты</span>
+      <input id="refQuery" type="text" placeholder="N2+, OH, CuCl, Swan или длина волны 337.1" style="width:280px" aria-label="Молекула, система или длина волны канта" title="Каталог кантов молекулярных полос по книге Пирса и Гейдона (1976). Длина волны — канты в пределах ±0.5 нм; формула или название — системы молекулы и их сильнейшие канты">
+      <button id="refSearch" class="primary"><svg class="i"><use href="#ic-search"/></svg>Найти</button>
+      <button id="refFromMark" title="Искать по длине волны выбранной метки">Из метки</button>
+      <button id="refOpen" class="quiet" title="Открыть книгу Пирса и Гейдона с начала (есть только при запуске из папки проекта)"><svg class="i"><use href="#ic-external"/></svg>Открыть</button>
+      <span id="refStatus" class="status"></span>
+    </div>
+    <div id="refResults" class="ref-out"></div>
+  </section>
+
+  <!-- ============ ПРИБОР ============ -->
+  <section class="panel" aria-labelledby="lbl-appar">
+    <h2 class="scale-label" id="lbl-appar"><svg class="i i--sm"><use href="#ic-ruler"/></svg>Аппаратная функция</h2>
+    <div class="row">
+      <label for="apparFwhm" title="Ширина аппаратной функции на половине высоты. Определяет предел разрешения прибора">FWHM, нм</label>
+      <input id="apparFwhm" type="number" step="0.01" min="0.01" placeholder="0.10" style="width:88px">
+      <label for="apparShape" title="Форма аппаратного контура. Для щелевых спектрометров обычно ближе к гауссовой">форма</label>
+      <select id="apparShape">
+        <option value="auto" selected>по измерению</option>
+        <option value="gauss">гауссова</option>
+        <option value="lorentz">лоренцева</option>
+        <option value="voigt">фойгтова</option>
+      </select>
+      <button id="apparMeasure" class="primary" title="Измерить ширину линии под выбранной меткой. Ставьте метку на узкую изолированную линию, не в насыщении">Измерить по метке</button>
+      <button id="apparAuto" title="Обойти спектр ртутно-аргоновой лампы, найти узкие изолированные линии и измерить их. Отбраковка та же, что при ручном измерении, плюс проверка на соседей. Результат сохраняется в профиль этого спектрометра">Автопоиск по лампе</button>
+      <button id="apparCalib" title="Сравнить линии лампы с табличными и поправить шкалу длин волн. Поправка сохраняется в профиль прибора и применяется к его спектрам">Калибровать по лампе</button>
+      <button id="apparClear" class="quiet">Сброс</button>
+      <button id="apparReport" title="Собрать PDF: форма контура с аппроксимацией, ход ширины по диапазону, таблица измерений и формула">Отчёт PDF</button>
+      <span id="apparMsg" class="status" role="status" aria-live="polite"></span>
+    </div>
+    <div class="row">
+      <label title="Найденная по лампе поправка шкалы прикладывается к каждому спектру, снятому тем же прибором, сразу при открытии">
+        <input type="checkbox" id="apparCalibAuto" checked> Применять калибровку прибора к его спектрам
+      </label>
+    </div>
+    <div class="row">
+      <label title="Спектр делится на спектральную чувствительность своего прибора, если она откалибрована (сейчас — DualUV, по калибровке ВНИИОФИ). Без этого интенсивности на разных длинах волн несравнимы: у DualUV чувствительность от 220 до 320 нм меняется втрое">
+        <input type="checkbox" id="respAuto" checked> Делить спектры на чувствительность прибора
+      </label>
+    </div>
+    <div class="row">
+      <label title="Спектр делится на форму пропускания нашего синего световода (600 мкм), снятую лампой для DualUV, DualV, EVA и 80V. Синий стоял на факеле и в капиллярной кампании; спектры гиротронной кампании (22.06–03.07.2026) не делятся — там световод был другой. Нужна дата съёмки в файле">
+        <input type="checkbox" id="fiberAuto" checked> Делить на пропускание синего световода
+      </label>
+    </div>
+    <div id="apparDevInfo" style="margin-top:var(--s-2)"></div>
+    <div id="apparTable" style="margin-top:var(--s-3)"></div>
+    <p class="hint" style="margin-top:var(--s-2)">
+      Аппаратная функция меняется по диапазону: измерьте 3–5 узких линий в разных участках,
+      программа построит зависимость FWHM(λ). Подойдут линии ртутной лампы 404.66, 435.83, 546.07, 576.96 нм
+      или Ar I из калибровочной лампы. Проще всего открыть спектр лампы и нажать «Автопоиск по лампе»:
+      измерения сохранятся в профиль спектрометра и подхватятся на любом другом его спектре.
+    </p>
+  </section>
+
+  <!-- ============ ВОДОРОД ============ -->
+  <section class="panel" aria-labelledby="lbl-hyd">
+    <h2 class="scale-label" id="lbl-hyd"><svg class="i i--sm"><use href="#ic-ruler"/></svg>Hα, Hβ — ширина и плотность электронов</h2>
+    <div class="row">
+      <label for="hydDs">Спектр</label>
+      <select id="hydDs" style="min-width:150px"></select>
+      <label for="hydLine">Линия</label>
+      <select id="hydLine" title="Hβ надёжнее: её штарковская ширина в восемь-девять раз больше при той же плотности, поэтому поправки весят меньше">
+        <option value="Hb" selected>Hβ 486.1 нм</option>
+        <option value="Ha">Hα 656.3 нм</option>
+        <option value="both">обе</option>
+      </select>
+      <label for="hydTgas" title="Нужна для доплеровской ширины. Подставляется вращательная температура последней подгонки молекулярного контура">T газа, К</label>
+      <input id="hydTgas" type="number" step="50" min="200" placeholder="из подгонки" style="width:104px">
+      <label for="hydVdw" title="Ван-дер-ваальсова и резонансная ширина, лоренцева. Программа её не вычисляет: она зависит от состава газа в точке наблюдения. Ноль означает «поправка не вводилась»">Δλ столкн., нм</label>
+      <input id="hydVdw" type="number" step="0.005" min="0" value="0" style="width:88px">
+      <label for="hydWinL" title="Окно подгонки: расстояние от вершины линии влево и вправо, нм. Пусто — три ширины линии в каждую сторону. Несимметричное окно нужно, когда рядом с линией стоит не линия, а горб фона: у Hβ факела на DualV бугор гребёнки в 1.4 нм справа ломает прямую подложку, и годная линия отвергается как «не линия»">Окно −/+, нм</label>
+      <input id="hydWinL" type="number" step="0.1" min="0.2" placeholder="авто" style="width:66px">
+      <input id="hydWinR" type="number" step="0.1" min="0.2" placeholder="авто" style="width:66px" aria-label="окно вправо, нм">
+      <button id="hydMeasure" class="primary" title="Подогнать контур линии в открытом спектре, вычесть приборную и доплеровскую ширину и посчитать плотность">Измерить</button>
+      <span id="hydMsg" class="status" role="status" aria-live="polite"></span>
+    </div>
+    <div id="hydOut" style="margin-top:var(--s-3)"></div>
+    <p class="hint" style="margin-top:var(--s-2)">
+      Приборная ширина берётся из профиля спектрометра, поэтому сначала нужна аппаратная функция —
+      без неё вычитать нечего и ширина уйдёт в плотность целиком. Форма приборного контура берётся
+      из отношения ширин на 1/10 и 1/2 высоты, измеренного по линиям лампы.
+      Плотность считается по Gigosos, González, Cardeñoso, Spectrochim. Acta B 58 (2003) 1489.
+    </p>
+  </section>
+
+  <!-- ============ ТЕМПЕРАТУРА ============ -->
+  <section class="panel" aria-labelledby="lbl-bz">
+    <h2 class="scale-label" id="lbl-bz"><svg class="i i--sm"><use href="#ic-temp"/></svg>Больцман-плот — температура</h2>
+    <div class="row">
+      <label for="bzMode">Метод</label>
+      <select id="bzMode" title="Атомарный: Te по линиям одного атома. Молекулярный: Tвращ и Tкол по линиям и полосам">
+        <option value="atomic">Атомарный → Te по ln(Iλ/gA) от E_up</option>
+        <option value="molecular">Молекулярный → T по ln(I/(ν⁴qS)) от E</option>
+      </select>
+      <button id="bzBuild" class="primary" title="Построить график по меткам с заполненными параметрами уровней">Построить</button>
+      <button id="bzFillHelp" class="icon-only" title="Как заполнять параметры" aria-label="Справка по заполнению параметров" aria-expanded="false" aria-controls="bzHelp">?</button>
+      <label><input type="checkbox" id="bzUseArea" checked> По площади, не по амплитуде</label>
+    </div>
+    <div class="row">
+      <button id="bzNistFill" title="Заполнить A_ki, g_k и E_up из базы NIST для всех атомарных меток с указанным элементом"><svg class="i"><use href="#ic-cloud-down"/></svg>Заполнить из NIST</button>
+      <label for="bzNistTol" title="Допуск поиска линии по длине волны">± нм</label>
+      <input id="bzNistTol" type="number" value="0.3" step="0.05" min="0.02" style="width:64px">
+      <span id="bzNistMsg" class="status" role="status" aria-live="polite"></span>
+    </div>
+    <div class="row">
+      <button id="bzAutoScan" title="Спросить у NIST все линии элемента в участке, измерить каждую и оставить только те, у которых площадь заведомо своя: без соседки в полутора аппаратных ширинах, с правильной шириной контура, не срезанные и не в шуме. На отобранные ставятся метки с готовыми A, g, E"><svg class="i"><use href="#ic-cloud-down"/></svg>Автопоиск линий элемента</button>
+      <label for="bzAutoEl">элемент</label>
+      <input id="bzAutoEl" value="Ar I" style="width:70px" title="Один атом и одна стадия ионизации: «Ar I», «O I», «Fe II»">
+      <label for="bzAutoFrom" title="Узкий участок с широким разбросом энергий лучше широкого: чувствительность прибора меняется по длине волны и притворяется наклоном, а на 50 нм измениться не успевает">участок, нм</label>
+      <input id="bzAutoFrom" type="number" step="1" style="width:72px" placeholder="от">
+      <input id="bzAutoTo" type="number" step="1" style="width:72px" placeholder="до">
+      <label title="По умолчанию линии с вероятностью перехода класса точности D+ и хуже (NIST: погрешность больше 25 %) не берутся: у факела на EVA именно такие линии верхних уровней аргона давали выбросы в 2–3 раза"><input type="checkbox" id="bzAutoLowAcc"> брать класс точности D и хуже</label>
+      <span id="bzAutoMsg" class="status" role="status" aria-live="polite"></span>
+    </div>
+    <div id="bzAutoInfo" style="margin-top:var(--s-2)"></div>
+    <div id="bzHint" class="hint" style="margin-top:var(--s-2)"></div>
+
+    <!-- Справка стоит рядом с таблицей, которую описывает, и не исчезает,
+         когда до неё доходят руки: какая колонка ждёт см⁻¹, а какая эВ,
+         вспомнить по памяти нельзя. -->
+    <div id="bzHelp" class="helpbox" hidden>
+      <h3>Атомарный метод — электронная температура Te</h3>
+      <ol>
+        <li>Поставьте атомарные метки на 6–10 линий <b>одного</b> атома (например Ar I в красной области).</li>
+        <li>Заполните <code>λ_real</code> в таблице меток.</li>
+        <li>В таблице ниже впишите из NIST ASD: <code>A_ki</code> — вероятность перехода, с⁻¹;
+            <code>g_k</code> — статвес, 2J+1; <code>E_up</code> — энергия верхнего уровня,
+            <b>в см⁻¹ или в эВ</b>, любое из двух полей.</li>
+        <li>«Построить». Наклон ln(Iλ/gA) от E_up даёт Te.</li>
+      </ol>
+
+      <h3>Молекулярный метод — Tкол и Tвращ</h3>
+      <ul>
+        <li><b>Tкол:</b> метки на полосы одной прогрессии, например NO γ (0,1), (0,2), (0,3).
+            <code>q</code> — фактор Франка–Кондона (табличный), <code>S</code> = 1,
+            <code>E</code> — колебательная энергия E_vib(v′) в см⁻¹.</li>
+        <li><b>Tвращ:</b> метки на отдельные вращательные линии R(J) у OH или CN.
+            <code>q</code> = 1, <code>S</code> — фактор Хёнля–Лондона,
+            <code>E</code> — E_rot(J) = B·J(J+1) в см⁻¹.</li>
+      </ul>
+
+      <h3>Столбец «Эксп., мс»</h3>
+      <p>Нужен, только если линии взяты из каналов с разной экспозицией — скажем, УФ снят
+        за 5000 мс, а красный за 1000. Тогда впишите для каждой линии время накопления её
+        канала: интенсивность поделится на него, и систематический сдвиг между каналами уйдёт.
+        Если все линии из одного канала, поле можно оставить пустым — общий множитель на наклон
+        не влияет.</p>
+
+      <p class="hint">R² близкое к единице означает, что распределение действительно
+        больцмановское и температуре можно верить. A, g, E берутся из NIST ASD;
+        q, S, E — из справочников или LIFBASE.</p>
+    </div>
+
+    <div id="bzParamTable" style="margin-top:var(--s-3)"></div>
+    <div id="bzPlot" style="width:100%;height:340px;margin-top:var(--s-3);display:none"></div>
+    <div id="bzResult" style="margin-top:var(--s-2)"></div>
+  </section>
+
+  <section class="panel" aria-labelledby="lbl-synth">
+    <h2 class="scale-label" id="lbl-synth"><svg class="i i--sm"><use href="#ic-temp"/></svg>Синтетический контур — Tвращ и Tкол</h2>
+    <div class="row">
+      <label for="syDs">Спектр</label>
+      <select id="syDs" style="min-width:150px"></select>
+      <label for="sySystem">Система</label>
+      <select id="sySystem" style="min-width:150px"></select>
+      <label for="sySystem2" title="Если в участок попадает вторая молекула, подгонять их сумму: у каждой свои температуры, аппаратная функция и сдвиг общие">и ещё</label>
+      <select id="sySystem2" style="min-width:130px"></select>
+      <label title="Разбить вращательное распределение выбранной системы на холодную и горячую части. Нужно, когда молекула рождается не термически — у OH(A) в разрядах это обычное дело, и одна температура тогда даёт компромисс, а не измерение"><input type="checkbox" id="syTwoRot"> две вращательные</label>
+      <label for="syFrom" title="Участок спектра, по которому идёт подгонка">участок, нм</label>
+      <input id="syFrom" type="number" step="0.1" style="width:82px" placeholder="306">
+      <span aria-hidden="true">–</span>
+      <input id="syTo" type="number" step="0.1" style="width:82px" placeholder="313">
+      <button id="syFromView" class="quiet" title="Взять границы участка из текущего масштаба графика">Из вида</button>
+    </div>
+    <div class="row">
+      <label for="syFwhm" title="Ширина аппаратной функции. Подбирать её вместе с температурой опасно: они обмениваются">FWHM, нм</label>
+      <input id="syFwhm" type="number" step="0.005" min="0.005" value="0.107" style="width:88px">
+      <label title="Снятая галочка позволит подгонке менять ширину. Тогда узкая полоса при высокой температуре неотличима от широкой при низкой"><input type="checkbox" id="syFixFwhm" checked> закрепить</label>
+      <button id="syFromAppar" class="quiet" title="Взять измеренное значение из панели «Аппаратная функция»">Из измерения</button>
+      <button id="sySaveFwhm" class="quiet" title="Записать найденную подгонкой ширину в таблицу аппаратной функции — как измерение по контуру полосы. Годится там, где изолированных атомных линий нет">Записать ширину</button>
+      <label for="syShape">форма</label>
+      <select id="syShape" title="Форма приборного контура. У реального спектрографа ядро близко к гауссову, а крылья тяжелее — это фойгтова форма. Проверяется по отношению ширин на 1/10 и 1/2 высоты в панели аппаратной функции">
+        <option value="gauss" selected>гауссова</option>
+        <option value="voigt">фойгтова</option>
+        <option value="lorentz">лоренцева</option>
+      </select>
+      <button id="syFit" class="primary" title="Подобрать вращательную и колебательную температуру по выбранному участку">Подогнать</button>
+      <span id="syMsg" class="status" role="status" aria-live="polite"></span>
+    </div>
+    <div class="row">
+      <label for="syTrot" title="При подгонке — только начальное приближение. При показе контура — сама температура">T вращ, К</label>
+      <input id="syTrot" type="number" step="50" min="100" value="1000" style="width:92px">
+      <label for="syTvib">T кол, К</label>
+      <input id="syTvib" type="number" step="50" min="100" value="3000" style="width:92px">
+      <button id="syPreview" class="quiet" title="Построить синтетический контур при этих температурах, ничего не подбирая">Показать контур</button>
+      <label title="Подогнать заодно равновесную модель, где колебательная температура равна вращательной. Две кривые на одном графике и есть довод о неравновесности"><input type="checkbox" id="syOneT" checked> сравнить с равновесной</label>
+      <label title="Показать отдельные линии, из которых складывается контур"><input type="checkbox" id="sySticks"> линии</label>
+    </div>
+    <div id="syPlot" style="width:100%;height:420px;margin-top:var(--s-3);display:none"></div>
+    <div id="syResult" style="margin-top:var(--s-3)"></div>
+
+    <div class="row" style="margin-top:var(--s-3)">
+      <button id="syAddRun" title="Отложить этот результат для отчёта: так в один PDF попадут несколько условий">Добавить в отчёт</button>
+      <button id="syReport" class="primary" title="Собрать PDF с рисунками в журнальном оформлении и таблицей условий">Отчёт PDF</button>
+      <label for="syAxisLang" title="Язык подписей осей на рисунке">подписи</label>
+      <select id="syAxisLang">
+        <option value="ru" selected>по-русски</option>
+        <option value="en">English</option>
+      </select>
+      <span id="syRunsMsg" class="status" role="status" aria-live="polite"></span>
+    </div>
+    <div id="syRuns" style="margin-top:var(--s-2)"></div>
+    <p class="hint" style="margin-top:var(--s-2)">
+      Подгоняется свёрнутый контур, а не положения отдельных линий: вращательные линии
+      у́же аппаратной функции любого из приборов и по отдельности не видны.
+      Ширину надёжнее измерить по изолированной атомной линии в панели выше и закрепить.
+      Вращательное распределение OH(A) в разрядах часто нетепловое — если рядом видна
+      полоса N₂ C–B, посчитайте и по ней.
+    </p>
+  </section>
+
+  <!-- ============ КАЛИБРОВКА ============ -->
+  <section class="panel" aria-labelledby="lbl-calib">
+    <h2 class="scale-label" id="lbl-calib">Калибровка шкалы по меткам</h2>
+    <div class="row">
+      <button id="lmCalibrate" class="primary">Откалибровать</button>
+      <label title="Используется для сегментов с тремя и более метками. Для двух меток — линейная независимо"><input type="checkbox" id="lmQuadratic"> Квадратичная</label>
+      <button id="lmApplyToMarks" title="Пересчитать координаты всех меток через найденную калибровку">Применить к меткам</button>
+      <button id="lmSaveCalib" title="Выгрузка наружу: две колонки в .txt, для другой программы или чтобы отдать коллеге. Для себя хранить такой файл не нужно — поправка шкалы живёт в профиле прибора и прикладывается при открытии, а .txt теряет заголовок с серийным номером, и прибор перестаёт узнаваться">Сохранить калиброванный спектр</button>
+    </div>
+    <div id="lmCalibInfo" style="margin-top:var(--s-3)"></div>
+    <p class="hint" style="margin-top:var(--s-2)">
+      Калибровка идёт посегментно: спектр делится на участки по разрывам шкалы (склейка каналов),
+      каждый сегмент калибруется своими метками. Ноль меток — сегмент не меняется, одна — только сдвиг,
+      две — линейная, три и больше — линейная или квадратичная. Нужны атомарные метки с заданной λ_real.
+    </p>
+  </section>
+
+  <!-- ============ РЕЖИМ ПИКИ / ROI ============ -->
+  <div id="roiPresets" class="panel" style="display:none">
+    <h2 class="scale-label">Пресет ROI</h2>
+    <div class="row">
+      <select id="presetSel" style="min-width:220px" aria-label="Сохранённый пресет ROI"></select>
+      <button id="presetApply">Загрузить</button>
+      <button id="presetSave" class="primary">Сохранить</button>
+      <button id="presetDelete" class="danger">Удалить</button>
+      <span id="presetMsg" class="status"></span>
+    </div>
+  </div>
+
+  <section id="peaksBlock" class="panel" style="display:none" aria-labelledby="lbl-peaks">
+    <h2 class="scale-label" id="lbl-peaks">ROI, энергии, куртозис и асимметрия</h2>
+    <div id="peaksTable"></div>
+    <div id="calibUI" style="margin-top:var(--s-3)"></div>
+  </section>
+
+  <section id="energyToggles" class="panel" style="display:none" aria-labelledby="lbl-energy">
+    <h2 class="scale-label" id="lbl-energy">Энергетическая шкала</h2>
+    <div id="energyTogglesInner" class="hint">нет данных</div>
+    <div id="plotE" style="min-height:420px;margin-top:var(--s-3)"></div>
+  </section>
+
+</main>
+
+<script src="demo-shim.js"></script>
+  <script src="vendor/plotly-2.35.2.min.js"></script>
+<script src="overview-fig.js"></script>
+<script src="stark.js"></script>
+<script src="calib-epoch.js"></script>
+<script src="refs-drive.js"></script>
+<script src="refs.js"></script>
+<script src="response-data.js"></script>
+<script src="fiber-data.js"></script>
+<script src="response.js"></script>
+<script src="conditions.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

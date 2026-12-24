@@ -1,0 +1,1271 @@
+@import url('vendor/fonts.css');
+
+/* ============================================================
+   НОМОГРАММА — дизайн-система
+
+   Мир: инженерная номограмма и логарифмическая линейка.
+   Ответ читают выравниванием шкал: спектр — главная шкала,
+   справочники — дорожки под ней, курсор — волосяная линия,
+   проходящая через все дорожки разом.
+
+   Материалы: гравированный целлулоид, стекло курсора,
+   штриховые деления, чертёжная тушь.
+   ============================================================ */
+
+:root {
+  /* --- целлулоид и гравировка --- */
+  --surface:      #e9edf0;
+  --panel:        #ffffff;
+  --panel-sunk:   #f4f7f8;
+
+  --ink:          #16212a;
+  --ink-2:        #4a5761;  /* 7.43:1 на белом */
+  /* Мерить надо на самой светлой поверхности, где текст стоит, а не на белом:
+     на --surface прежний #67737c давал 4.13:1 и не проходил порог. */
+  --ink-3:        #5f6b74;  /* 5.50:1 на белом, 4.62:1 на --surface */
+
+  --rule:         #ccd5da;
+  --rule-2:       #dde4e8;
+  /* Граница поля ввода и кнопки — не украшение: WCAG 1.4.11 требует 3:1.
+     Прежний #9aa7af давал 2.46:1, и ненажатое поле сливалось с фоном. */
+  --rule-strong:  #7a8891;  /* 3.06:1 на --panel */
+
+  /* --- чертёжная тушь: активная шкала, курсор --- */
+  --accent:       #14507e;
+  --accent-hover: #1a6299;
+  --accent-soft:  #e4eef6;
+  --accent-line:  #2b7ab8;
+
+  /* --- состояния --- */
+  --danger:       #ab2318;
+  --danger-soft:  #fbeceb;
+  --warn:         #855400;
+  --warn-soft:    #fdf3e0;
+  --ok:           #1b5e20;
+  --ok-soft:      #e9f3ea;
+
+  /* --- типографика --- */
+  /* Barlow стоял здесь до 2026-08-12 и не имел кириллицы ни в одном
+     начертании: весь русский интерфейс молча набирался системным шрифтом,
+     а разрядка заголовков настраивалась под узкое начертание, которого не
+     было. IBM Plex — инженерная гарнитура с узким собратом и полной
+     кириллицей; к номограмме и чертёжной туши она ближе. */
+  --f-ui:      'IBM Plex Sans', system-ui, sans-serif;
+  --f-scale:   'IBM Plex Sans Condensed', 'IBM Plex Sans', system-ui, sans-serif;
+  --f-num:     'JetBrains Mono', ui-monospace, monospace;
+
+  --t-1: 12px;
+  --t-2: 14px;
+  --t-3: 17px;
+  --t-4: 22px;
+  --t-5: 30px;
+  --t-6: 42px;
+
+  /* --- ритм --- */
+  --s-1: 4px;  --s-2: 8px;  --s-3: 12px; --s-4: 16px;
+  --s-5: 24px; --s-6: 32px; --s-7: 48px;
+
+  --r-1: 2px; --r-2: 4px; --r-3: 6px;
+
+  --shadow-1: 0 1px 2px rgba(22,33,42,.09), 0 2px 8px rgba(22,33,42,.05);
+  --shadow-2: 0 2px 5px rgba(22,33,42,.12), 0 10px 28px rgba(22,33,42,.08);
+  --shadow-inset: inset 0 1px 2px rgba(22,33,42,.07);
+
+  --ease: cubic-bezier(.16,.84,.44,1);
+}
+
+/* Тёмный режим — лаборатория при работающем разряде,
+   когда яркий экран слепит. Прибор с подсвеченными шкалами. */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --surface:      #0f1519;
+    --panel:        #171f25;
+    --panel-sunk:   #131a1f;
+
+    --ink:          #e8eef1;
+    --ink-2:        #aab6bd;
+    --ink-3:        #859299;
+
+    --rule:         #2c3840;
+    --rule-2:       #222d34;
+    --rule-strong:  #6a7d89;  /* 3.05:1 на --panel тёмной темы */
+
+    --accent:       #6bb0e0;
+    --accent-hover: #8cc4ea;
+    --accent-soft:  #16293a;
+    --accent-line:  #6bb0e0;
+
+    --danger:       #f08a80;
+    --danger-soft:  #2c1a18;
+    --warn:         #e0b566;
+    --warn-soft:    #2a2116;
+    --ok:           #7fc98a;
+    --ok-soft:      #16261a;
+
+    --shadow-1: 0 1px 2px rgba(0,0,0,.4), 0 2px 8px rgba(0,0,0,.3);
+    --shadow-2: 0 2px 5px rgba(0,0,0,.5), 0 10px 28px rgba(0,0,0,.35);
+    --shadow-inset: inset 0 1px 2px rgba(0,0,0,.35);
+  }
+}
+
+/* ============================================================
+   ОСНОВА
+   ============================================================ */
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--surface);
+  color: var(--ink);
+  font: 400 var(--t-2)/1.5 var(--f-ui);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3 {
+  font-family: var(--f-scale);
+  font-weight: 600;
+  letter-spacing: .01em;
+  margin: 0;
+  color: var(--ink);
+}
+
+button, input, select, textarea { font-family: inherit; font-size: inherit; }
+
+/* ============================================================
+   ШКАЛА — заголовки секций как деления номограммы
+   ============================================================ */
+
+.scale-label {
+  font-family: var(--f-scale);
+  font-size: var(--t-1);
+  font-weight: 600;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  margin: 0 0 var(--s-3);
+}
+
+/* Штриховое деление, продолжающее подпись до края */
+.scale-label::after {
+  content: '';
+  flex: 1;
+  height: 6px;
+  align-self: flex-end;
+  margin-bottom: 3px;
+  background-image: repeating-linear-gradient(90deg, var(--rule) 0 1px, transparent 1px 8px);
+}
+
+/* ============================================================
+   ПАНЕЛИ
+   ============================================================ */
+
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--rule);
+  border-radius: var(--r-2);
+  padding: var(--s-4) var(--s-5);
+  margin-bottom: var(--s-4);
+}
+
+.panel--flush { padding: 0; overflow: hidden; }
+
+/* Сворачиваемая панель: заголовок сам служит переключателем.
+   Источник закрывается, как только спектр открыт, — иначе он
+   отнимал у графика первый экран. */
+.panel--fold > details > summary {
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+}
+.panel--fold > details > summary::-webkit-details-marker { display: none; }
+.panel--fold > details > summary:hover { color: var(--accent); }
+.panel--fold > details > summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: var(--r-1);
+}
+/* Стрелка-указатель перед подписью, поворачивается при раскрытии */
+.panel--fold > details > summary::before {
+  content: '';
+  width: 0; height: 0;
+  flex: none;
+  border-left: 5px solid currentColor;
+  border-top: 3.5px solid transparent;
+  border-bottom: 3.5px solid transparent;
+  transition: transform .18s var(--ease);
+}
+.panel--fold > details[open] > summary::before { transform: rotate(90deg); }
+.panel--fold > details > summary .status { text-transform: none; letter-spacing: 0; }
+.panel--fold > details:not([open]) > summary { margin-bottom: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  .panel--fold > details > summary::before { transition: none; }
+}
+
+.row {
+  display: flex;
+  gap: var(--s-3);
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.row + .row { margin-top: var(--s-3); }
+
+.row--divided {
+  border-top: 1px solid var(--rule-2);
+  padding-top: var(--s-3);
+  margin-top: var(--s-4);
+}
+
+.spacer { margin-left: auto; }
+
+/* ============================================================
+   КОНТРОЛЫ
+   ============================================================ */
+
+button {
+  --btn-bg: var(--panel);
+  --btn-ink: var(--ink);
+  --btn-edge: var(--rule-strong);
+
+  appearance: none;
+  min-height: 32px;
+  padding: 0 var(--s-3);
+  background: var(--btn-bg);
+  color: var(--btn-ink);
+  border: 1px solid var(--btn-edge);
+  border-radius: var(--r-2);
+  font-size: var(--t-2);
+  font-weight: 500;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transition: background .12s var(--ease), border-color .12s var(--ease), color .12s var(--ease);
+}
+
+button:hover:not(:disabled) {
+  --btn-bg: var(--accent-soft);
+  --btn-edge: var(--accent);
+  --btn-ink: var(--accent);
+}
+
+button:active:not(:disabled) { transform: translateY(.5px); }
+
+button:disabled { opacity: .45; cursor: not-allowed; }
+
+/* Краска главной кнопки объявлена токеном: в светлой теме акцент тёмный и
+   краска белая, в тёмной наоборот. Прежний жёсткий #fff давал в тёмной
+   теме 2.36:1 — надпись на кнопке было не прочесть. */
+:root { --btn-primary-ink: #fff; }
+@media (prefers-color-scheme: dark) { :root { --btn-primary-ink: #0f1519; } }
+
+button.primary {
+  --btn-bg: var(--accent);
+  --btn-ink: var(--btn-primary-ink);
+  --btn-edge: var(--accent);
+  font-weight: 600;
+}
+button.primary:hover:not(:disabled) {
+  --btn-bg: var(--accent-hover);
+  --btn-edge: var(--accent-hover);
+  --btn-ink: var(--btn-primary-ink);
+}
+
+button.quiet {
+  --btn-edge: transparent;
+  --btn-bg: transparent;
+  --btn-ink: var(--ink-2);
+}
+button.quiet:hover:not(:disabled) {
+  --btn-bg: var(--accent-soft);
+  --btn-edge: transparent;
+}
+
+button.danger:hover:not(:disabled) {
+  --btn-bg: var(--danger-soft);
+  --btn-edge: var(--danger);
+  --btn-ink: var(--danger);
+}
+
+button > svg { width: 15px; height: 15px; flex: none; }
+
+button.icon-only { width: 32px; padding: 0; }
+
+input[type="text"],
+input[type="number"],
+input[type="search"],
+select,
+textarea {
+  min-height: 32px;
+  padding: 0 var(--s-2);
+  background: var(--panel);
+  color: var(--ink);
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--r-2);
+  font-size: var(--t-2);
+  transition: border-color .12s var(--ease);
+}
+
+textarea { padding: var(--s-2); line-height: 1.5; min-height: 64px; resize: vertical; }
+
+input[type="number"], input.num { font-family: var(--f-num); font-size: 13px; }
+
+input:hover:not(:disabled), select:hover:not(:disabled) { border-color: var(--ink-3); }
+input:disabled, select:disabled { opacity: .5; cursor: not-allowed; }
+
+input[type="file"] {
+  min-height: 32px;
+  font-size: var(--t-1);
+  color: var(--ink-2);
+  padding: 0;
+  border: 0;
+}
+
+input[type="checkbox"] {
+  appearance: none;
+  width: 17px; height: 17px;
+  flex: none;
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--r-1);
+  background: var(--panel);
+  cursor: pointer;
+  position: relative;
+  transition: background .12s var(--ease), border-color .12s var(--ease);
+}
+input[type="checkbox"]:checked {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+input[type="checkbox"]:checked::after {
+  content: '';
+  position: absolute;
+  left: 5px; top: 1.5px;
+  width: 5px; height: 9px;
+  border: solid var(--btn-primary-ink);   /* та же краска, что на главной кнопке */
+  border-width: 0 2px 2px 0;
+  transform: rotate(43deg);
+}
+input[type="checkbox"]:hover:not(:disabled) { border-color: var(--accent); }
+
+label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--t-2);
+  color: var(--ink-2);
+  min-height: 32px;
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent-line);
+  outline-offset: 2px;
+  border-radius: var(--r-1);
+}
+
+/* ============================================================
+   ЧИСЛА — выровнены по разрядам, это измерения
+   ============================================================ */
+
+.num, td.num, .mono {
+  font-family: var(--f-num);
+  font-variant-numeric: tabular-nums;
+  font-size: 13px;
+}
+
+/* ============================================================
+   ТАБЛИЦЫ — одна форма на всё приложение
+   ============================================================ */
+
+.tbl { width: 100%; border-collapse: collapse; font-size: var(--t-2); }
+
+.tbl th {
+  font-family: var(--f-scale);
+  font-size: var(--t-1);
+  font-weight: 600;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+  text-align: left;
+  padding: var(--s-2);
+  border-bottom: 1px solid var(--rule-strong);
+  white-space: nowrap;
+  background: var(--panel-sunk);
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+
+.tbl th[data-sort] { cursor: pointer; user-select: none; }
+.tbl th[data-sort]:hover { color: var(--accent); }
+
+.tbl td {
+  padding: 5px var(--s-2);
+  border-bottom: 1px solid var(--rule-2);
+  vertical-align: middle;
+}
+
+.tbl tbody tr:hover { background: var(--accent-soft); }
+.tbl tbody tr:last-child td { border-bottom: 0; }
+.tbl .r { text-align: right; }
+.tbl input[type="text"], .tbl input[type="number"] { min-height: 26px; font-size: var(--t-1); }
+
+.tbl .c { text-align: center; }
+.tbl td.num { font-size: var(--t-1); }
+
+/* Сортировка заголовком. Кнопка, а не обработчик на <th>: заголовок таблицы
+   не получает фокус, и сортировка оставалась недоступной с клавиатуры. */
+.th-sort {
+  all: unset;
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--s-1);
+  cursor: pointer;
+  min-height: 0;
+}
+.th-sort:hover { color: var(--accent); }
+.th-sort:focus-visible {
+  outline: 2px solid var(--accent-line);
+  outline-offset: 2px;
+  border-radius: var(--r-1);
+}
+.th-sort__mark { color: var(--ink-3); font-size: 10px; }
+.tbl th[aria-sort="ascending"] .th-sort__mark,
+.tbl th[aria-sort="descending"] .th-sort__mark { color: var(--accent); }
+
+.tbl-wrap {
+  overflow: auto;
+  max-height: 420px;
+  border: 1px solid var(--rule);
+  border-radius: var(--r-2);
+  background: var(--panel);
+}
+
+/* ---- таблица меток ---- */
+
+/* Имя файла бывает длиннее самой таблицы: обрезаем его, а не строку.
+   Полное имя остаётся в подсказке. */
+.tbl--marks .cell-file {
+  max-width: 18ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.btn-fit { margin-left: var(--s-1); padding-inline: var(--s-2); }
+
+/* Ввод под графиком: в каждом режиме свой, но место одно */
+.foot-entry { display: inline-flex; align-items: center; gap: var(--s-2); }
+
+/* Справка, которая остаётся на экране рядом с тем, что описывает */
+.helpbox {
+  margin-top: var(--s-3);
+  padding: var(--s-3) var(--s-4);
+  background: var(--panel-sunk);
+  border: 1px solid var(--rule);
+  border-radius: var(--r-2);
+  max-width: 78ch;
+}
+.helpbox h3 {
+  font-family: var(--f-scale);
+  font-size: var(--t-1);
+  font-weight: 600;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+  margin: var(--s-4) 0 var(--s-2);
+}
+.helpbox h3:first-child { margin-top: 0; }
+.helpbox p, .helpbox li { font-size: var(--t-2); line-height: 1.55; }
+.helpbox ol, .helpbox ul { margin: 0 0 var(--s-2); padding-left: var(--s-5); }
+.helpbox li { margin-bottom: var(--s-1); }
+.helpbox code {
+  font-family: var(--f-num);
+  font-size: var(--t-1);
+  background: var(--panel);
+  border: 1px solid var(--rule-2);
+  border-radius: var(--r-1);
+  padding: 0 3px;
+}
+
+/* Заметка и цвет — во второй строке под меткой. В основной строке они
+   занимали больше места, чем все числовые поля вместе, а нужны редко. */
+.row-more > td {
+  background: var(--panel-sunk);
+  padding: var(--s-2) var(--s-3) var(--s-3);
+}
+.row-more__f {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  font-size: var(--t-1);
+  color: var(--ink-3);
+  width: min(100%, 640px);
+}
+.row-more__f input[type="text"] { flex: 1 1 auto; min-width: 0; }
+.row-more__f--color { width: auto; margin-left: var(--s-4); }
+.row-more__f input[type="color"] {
+  width: 42px;
+  min-height: 24px;
+  padding: 0;
+  border: 1px solid var(--rule-strong);
+  background: none;
+}
+
+/* ============================================================
+   СОСТОЯНИЯ
+   ============================================================ */
+
+.hint { font-size: var(--t-1); color: var(--ink-3); line-height: 1.45; }
+
+.status { font-size: var(--t-1); color: var(--ink-2); }
+.status--ok    { color: var(--ok); }
+.status--warn  { color: var(--warn); }
+.status--error { color: var(--danger); }
+
+.empty {
+  padding: var(--s-6) var(--s-4);
+  text-align: center;
+  color: var(--ink-3);
+  font-size: var(--t-2);
+  line-height: 1.6;
+}
+.empty .i { width: 26px; height: 26px; opacity: .4; margin-bottom: var(--s-2); }
+
+/* Пометки состояния: значок плюс подпись, не только цвет */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: var(--t-1);
+  font-family: var(--f-scale);
+  letter-spacing: .03em;
+  color: var(--ink-3);
+  flex: none;
+}
+.badge .i { width: 13px; height: 13px; }
+
+/* Подпись только для чтения с экрана: значок остаётся зрячим,
+   но текст не занимает место там, где его не хватает */
+.vh {
+  position: absolute;
+  width: 1px; height: 1px;
+  margin: -1px; padding: 0; border: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.badge--synced { color: var(--ok); }
+.badge--note   { color: var(--accent); }
+
+/* ============================================================
+   ИКОНКИ
+   ============================================================ */
+
+.i {
+  width: 15px; height: 15px;
+  flex: none;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.i--sm { width: 13px; height: 13px; }
+
+/* ============================================================
+   ШАПКА ПРИБОРА
+   ============================================================ */
+
+.rig-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--s-5);
+  flex-wrap: wrap;
+  padding: var(--s-5) var(--s-6) var(--s-3);
+  max-width: 1680px;
+  margin: 0 auto;
+  border-bottom: 1px solid var(--rule-strong);
+}
+
+.rig-head h1 {
+  font-size: var(--t-5);
+  line-height: 1;
+  letter-spacing: -.01em;
+}
+
+.rig-head__sub {
+  margin: 3px 0 0;
+  font-family: var(--f-scale);
+  font-size: var(--t-1);
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+/* Режим программы: «Плазма» и «Звёзды». Нажатая кнопка — залитая, как
+   главная; соседняя — тихая, чтобы переключатель читался одним предметом. */
+.app-switch { display: inline-flex; align-self: center; }
+.app-switch button { border-radius: 0; min-width: 92px; }
+.app-switch button:first-child { border-radius: var(--r-2) 0 0 var(--r-2); }
+.app-switch button:last-child  { border-radius: 0 var(--r-2) var(--r-2) 0; margin-left: -1px; }
+.app-switch button[aria-pressed="true"] {
+  --btn-bg: var(--accent);
+  --btn-ink: var(--btn-primary-ink);
+  --btn-edge: var(--accent);
+  font-weight: 600;
+}
+
+/* Режим «Звёзды» в основной версии скрыт: переключателя нет, пока программа
+   не запущена с ключом --stars (тогда у body есть data-stars) */
+body:not([data-stars]) .app-switch { display: none !important; }
+
+/* Что принадлежит одному режиму, в другом не показывается вовсе */
+body[data-app="stars"] .plasma-only { display: none !important; }
+body:not([data-app="stars"]) .stars-only { display: none !important; }
+
+/* Список спектров режима «Звёзды»: кнопка на спектр, открытый — нажат */
+.stars-list { display: flex; flex-wrap: wrap; gap: var(--s-2); margin-top: var(--s-2); }
+.stars-list button { min-width: 0; font-variant-numeric: tabular-nums; }
+.stars-list button .stars-t { color: var(--ink-3); font-weight: 400; }
+.stars-list button[aria-pressed="true"] {
+  --btn-bg: var(--accent-soft);
+  --btn-edge: var(--accent);
+  --btn-ink: var(--accent);
+  font-weight: 600;
+}
+.stars-list button[aria-pressed="true"] .stars-t { color: var(--accent); }
+
+/* Контекст прибора: что открыто и в каких единицах */
+.rig-ctx {
+  display: flex;
+  gap: var(--s-5);
+  margin: 0;
+  flex-wrap: wrap;
+}
+.rig-ctx__item { min-width: 0; }
+.rig-ctx dt {
+  font-family: var(--f-scale);
+  font-size: var(--t-1);
+  letter-spacing: .09em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+.rig-ctx dd {
+  margin: 1px 0 0;
+  font-size: var(--t-2);
+  color: var(--ink);
+  max-width: 34ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rig-ctx dd.num { font-size: var(--t-2); }
+
+main#spec-app {
+  max-width: 1680px;
+  margin: var(--s-4) auto var(--s-7);
+  padding: 0 var(--s-6);
+}
+
+/* ============================================================
+   ГЛАВНАЯ ШКАЛА — спектр во всю ширину
+   ============================================================ */
+
+.rig-scale {
+  background: var(--panel);
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--r-3);
+  box-shadow: var(--shadow-1);
+  margin-bottom: var(--s-4);
+  overflow: hidden;
+}
+
+.rig-scale__bar {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  flex-wrap: wrap;
+  padding: var(--s-3) var(--s-4);
+  border-bottom: 1px solid var(--rule);
+  background: var(--panel-sunk);
+}
+
+/* Замок над спектром. Закрыт — состояние покоя, поэтому выглядит тихо;
+   открыт — предупреждение, что клик по графику двигает разметку. */
+.lockbtn { --btn-edge: transparent; --btn-bg: transparent; --btn-ink: var(--ink-2); }
+.lockbtn[aria-pressed="false"] {
+  --btn-bg: var(--warn-soft);
+  --btn-edge: var(--warn);
+  --btn-ink: var(--warn);
+}
+/* Курсор ставится на контейнер: свои обработчики висят на нём, а не на
+   элементах внутри графика, которые Plotly перерисовывает */
+.rig-plot--grab { cursor: col-resize; }
+
+.rig-plot {
+  /* Спектр — главный объект окна: он получает большую часть высоты,
+     а панель источника над ним сворачивается, как только спектр открыт */
+  min-height: min(72vh, 760px);
+  resize: vertical;
+  overflow: hidden;
+  padding: var(--s-2) var(--s-2) 0;
+}
+
+.rig-scale__foot {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  flex-wrap: wrap;
+  padding: var(--s-2) var(--s-4) var(--s-3);
+  border-top: 1px solid var(--rule);
+  background: var(--panel-sunk);
+}
+
+/* --- слоты открытых спектров: цвет закреплён за слотом --- */
+.slots {
+  display: flex;
+  gap: var(--s-2);
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.slot {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 var(--s-2) 0 var(--s-1);
+  background: var(--panel);
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--r-2);
+  font-size: var(--t-1);
+  max-width: 260px;
+}
+
+.slot__swatch {
+  width: 4px;
+  height: 18px;
+  border-radius: 1px;
+  flex: none;
+  background: var(--slot-color, var(--ink-3));
+}
+
+.slot__name {
+  font-family: var(--f-scale);
+  font-size: var(--t-2);
+  letter-spacing: .01em;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.slot--off { opacity: .5; }
+.slot--off .slot__name { text-decoration: line-through; }
+
+.slot button {
+  min-height: 20px;
+  width: 20px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink-3);
+}
+.slot button:hover:not(:disabled) { background: transparent; color: var(--accent); }
+.slot button .i { width: 12px; height: 12px; }
+
+.slots__empty {
+  font-size: var(--t-1);
+  color: var(--ink-3);
+  font-family: var(--f-scale);
+  letter-spacing: .04em;
+}
+
+/* ============================================================
+   ПРОВОДНИК ПО РАБОЧЕЙ ПАПКЕ
+
+   Плоский список всех файлов сразу отнимал у спектра пол-экрана.
+   Здесь папка — место, куда заходят: крупная плитка с именем,
+   она же приёмник для перетаскивания. Файлы — плотные строки
+   ростом в одну строку текста.
+   ============================================================ */
+
+.fbrowse {
+  margin-top: var(--s-4);
+  border: 1px solid var(--rule);
+  border-radius: var(--r-2);
+  background: var(--panel);
+  overflow: hidden;
+  transition: box-shadow .18s var(--ease);
+}
+.fbrowse.is-drop-target {
+  box-shadow: inset 0 0 0 2px var(--accent-line);
+}
+
+.fbrowse__bar {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  flex-wrap: wrap;
+  padding: var(--s-2) var(--s-3);
+  background: var(--panel-sunk);
+  border-bottom: 1px solid var(--rule);
+}
+.fbrowse__bar > button { flex: none; }
+
+/* --- хлебные крошки: путь читается как шкала слева направо --- */
+.crumbs {
+  display: flex;
+  align-items: center;
+  gap: 1px;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+.crumb {
+  min-height: 26px;
+  padding: 1px var(--s-2);
+  border: 1px solid transparent;
+  background: transparent;
+  font-family: var(--f-scale);
+  font-size: var(--t-3);
+  letter-spacing: .01em;
+  color: var(--ink-2);
+  max-width: 26ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.crumb:hover:not(:disabled) { color: var(--accent); border-color: var(--rule); background: var(--panel); }
+.crumb[aria-current="page"] { color: var(--ink); font-weight: 600; }
+.crumb.is-drop-target { border-color: var(--accent-line); background: var(--accent-soft); color: var(--accent); }
+.crumb__sep { display: inline-flex; color: var(--ink-3); opacity: .55; }
+.crumb__sep .i { width: 12px; height: 12px; }
+
+.fbrowse__find {
+  display: flex;
+  align-items: center;
+  gap: var(--s-1);
+  padding-left: var(--s-2);
+  border: 1px solid var(--rule);
+  border-radius: var(--r-2);
+  background: var(--panel);
+  color: var(--ink-3);
+}
+.fbrowse__find:focus-within { border-color: var(--accent); color: var(--accent); }
+.fbrowse__find input {
+  border: 0; background: transparent; min-height: 26px; width: 190px;
+}
+.fbrowse__find input:focus { outline: none; box-shadow: none; }
+
+/* --- плитки папок --- */
+.fbrowse__folders {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(186px, 1fr));
+  gap: var(--s-2);
+  padding: var(--s-3);
+}
+.fbrowse__folders:empty { display: none; }
+
+.fb-folder {
+  position: relative;
+  display: flex;
+  align-items: center;
+  border: 1px solid var(--rule);
+  border-radius: var(--r-2);
+  background: var(--panel);
+  transition: border-color .15s var(--ease), background .15s var(--ease), transform .15s var(--ease);
+}
+.fb-folder:hover { border-color: var(--rule-strong); }
+.fb-folder.is-drop-target {
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
+  transform: translateY(-1px);
+}
+.fb-folder.is-dragging { opacity: .45; }
+
+.fb-folder__open {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: 30px 1fr;
+  grid-template-rows: auto auto;
+  align-items: center;
+  gap: 0 var(--s-2);
+  padding: var(--s-3);
+  border: 0;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+.fb-folder__open:hover { background: transparent; }
+.fb-folder__ic {
+  grid-row: 1 / 3;
+  width: 26px; height: 26px;
+  stroke: var(--accent);
+  fill: none;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: .9;
+}
+.fb-folder__name {
+  font-size: var(--t-2);
+  font-weight: 600;
+  color: var(--ink);
+  padding-right: 20px;      /* место под кнопку удаления в углу */
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* Пометка «диск / облако» стоит в строке со счётчиком, а не поверх имени.
+   Счётчик сжимается первым: «13 спектров» плюс подпись в 168 пикселей
+   не помещались и вылезали за рамку плитки. */
+.fb-folder__meta {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  min-width: 0;
+}
+.fb-folder__count {
+  flex: 0 1 auto;
+  min-width: 0;
+  font-family: var(--f-num);
+  font-size: 11px;
+  color: var(--ink-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.fb-folder__del {
+  position: absolute; top: 4px; right: 4px;
+  width: 22px; min-height: 22px; padding: 0;
+  border-color: transparent; background: transparent; color: var(--ink-3);
+  opacity: 0;
+  transition: opacity .15s var(--ease);
+}
+.fb-folder:hover .fb-folder__del,
+.fb-folder__del:focus-visible { opacity: 1; }
+.fb-folder__del:hover:not(:disabled) { color: var(--danger); border-color: var(--rule); background: var(--panel); }
+.fb-folder__del .i { width: 12px; height: 12px; }
+
+/* Строка создания папки: во всю ширину над плитками, чтобы поместились
+   поле ввода, подсказка и кнопки. Появляется по кнопке «Новая папка». */
+.fb-folder--new {
+  grid-column: 1 / -1;
+  gap: var(--s-2);
+  padding: var(--s-2) var(--s-3);
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
+}
+.fb-folder--new:hover { border-color: var(--accent-line); }
+.fb-folder--new .fb-folder__ic { flex: 0 0 auto; width: 22px; height: 22px; }
+
+.fb-folder__newbody {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.fb-folder__input { width: 100%; }
+.fb-folder__err { font-size: 11px; color: var(--ink-3); }
+.fb-folder__err.is-bad { color: var(--danger); font-weight: 600; }
+
+.fb-folder__newok { flex: 0 0 auto; }
+/* Кнопка отмены здесь стоит в потоке и видна всегда,
+   а не в углу плитки по наведению, как у обычной папки */
+.fb-folder--new .fb-folder__del {
+  position: static;
+  opacity: 1;
+  flex: 0 0 auto;
+}
+
+/* --- строки файлов --- */
+.fbrowse__files { padding: 0 var(--s-2) var(--s-2); }
+.fbrowse__folders + .fbrowse__files { border-top: 1px solid var(--rule-2); padding-top: var(--s-2); }
+
+.fb-row {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  min-height: 28px;
+  padding: 2px var(--s-2);
+  border: 1px solid transparent;
+  border-radius: var(--r-2);
+  cursor: grab;
+}
+.fb-row:hover { background: var(--panel-sunk); border-color: var(--rule-2); }
+.fb-row.is-open { background: var(--accent-soft); }
+.fb-row.is-dragging { opacity: .45; }
+.fb-row__name {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: var(--t-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fb-row.is-open .fb-row__name { font-weight: 600; }
+.fb-row__dir {
+  flex: none;
+  max-width: 22ch;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-family: var(--f-scale);
+  font-size: var(--t-1);
+  color: var(--ink-3);
+}
+.fb-row__size {
+  flex: none;
+  font-family: var(--f-num);
+  font-size: 11px;
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+.fb-row__act { display: flex; gap: 2px; flex: none; opacity: 0; transition: opacity .15s var(--ease); }
+.fb-row:hover .fb-row__act,
+.fb-row:focus-within .fb-row__act { opacity: 1; }
+.fb-row__act button {
+  min-height: 22px; width: 22px; padding: 0;
+  border-color: transparent; background: transparent; color: var(--ink-3);
+}
+.fb-row__act button:hover:not(:disabled) { color: var(--accent); background: var(--panel); border-color: var(--rule); }
+.fb-row__act button.danger:hover:not(:disabled) { color: var(--danger); }
+.fb-row__act button .i { width: 13px; height: 13px; }
+
+.empty--slim { padding: var(--s-4); }
+
+@media (prefers-reduced-motion: reduce) {
+  .fbrowse, .fb-folder, .fb-row__act, .fb-folder__del { transition: none; }
+  .fb-folder.is-drop-target { transform: none; }
+}
+
+/* ============================================================
+   ПОМОЩНИК
+
+   Разговор — тоже дорожка номограммы: реплики выровнены по левому
+   краю, а действия помощника (обращения к NIST, к Пирсу) отбиты
+   вертикальной чертой, чтобы отделить сделанное от сказанного.
+   ============================================================ */
+
+.ag-log {
+  margin: var(--s-3) 0;
+  padding: var(--s-3);
+  max-height: 460px;
+  overflow-y: auto;
+  border: 1px solid var(--rule);
+  border-radius: var(--r-2);
+  background: var(--panel-sunk);
+}
+.ag-log:empty { display: none; }
+
+.ag-msg { margin-bottom: var(--s-3); font-size: var(--t-2); line-height: 1.55; }
+.ag-msg:last-child { margin-bottom: 0; }
+.ag-msg p { margin: 0 0 var(--s-2); }
+.ag-msg p:last-child { margin-bottom: 0; }
+.ag-msg ul, .ag-msg ol { margin: 0 0 var(--s-2); padding-left: 1.4em; }
+.ag-msg li { margin-bottom: 3px; }
+.ag-msg ol > li { margin-bottom: var(--s-2); }
+/* Подпункты нумерованного пункта: отбиты штрихом, как деления шкалы */
+.ag-msg li > ul {
+  margin: var(--s-1) 0 0;
+  padding-left: var(--s-3);
+  border-left: 1px solid var(--rule-2);
+  list-style: none;
+}
+.ag-msg li > ul > li { position: relative; padding-left: var(--s-3); }
+.ag-msg li > ul > li::before {
+  content: '';
+  position: absolute; left: 0; top: .65em;
+  width: 6px; height: 1px;
+  background: var(--rule-strong);
+}
+.ag-msg .ag-h {
+  font-family: var(--f-scale);
+  font-size: var(--t-3);
+  font-weight: 600;
+  letter-spacing: .02em;
+  color: var(--ink);
+  margin: var(--s-4) 0 var(--s-2);
+}
+.ag-msg > .ag-h:first-child { margin-top: 0; }
+.ag-msg h5.ag-h { font-size: var(--t-2); color: var(--ink-2); margin-top: var(--s-3); }
+.ag-msg code { font-family: var(--f-num); font-size: .92em; background: var(--panel); padding: 0 3px; border-radius: var(--r-1); }
+
+.ag-you {
+  padding: var(--s-2) var(--s-3);
+  background: var(--panel);
+  border: 1px solid var(--rule-2);
+  border-radius: var(--r-2);
+  color: var(--ink);
+}
+.ag-bot { color: var(--ink); max-width: 72ch; }
+/* Пояснение к пункту списка — отдельный абзац внутри <li>. Обычный отступ
+   абзаца отрывал бы его от своего же номера. */
+.ag-bot li > p:last-child { margin-bottom: 0; }
+.ag-work { color: var(--ink-3); font-family: var(--f-scale); letter-spacing: .04em; }
+.ag-timing {
+  font-family: var(--f-num);
+  font-size: 11px;
+  color: var(--ink-3);
+  padding: var(--s-2) var(--s-3);
+  border-top: 1px dashed var(--rule);
+  line-height: 1.5;
+}
+.ag-err {
+  padding: var(--s-2) var(--s-3);
+  background: var(--danger-soft);
+  color: var(--danger);
+  border-radius: var(--r-2);
+}
+.ag-warn {
+  padding: var(--s-2) var(--s-3);
+  background: var(--warn-soft);
+  color: var(--warn);
+  border-radius: var(--r-2);
+  font-size: var(--t-1);
+}
+
+/* Отождествление: степень уверенности видна цветом ЛЕВОЙ черты и словом,
+   не только цветом — источник читается всегда */
+.ag-mark {
+  padding: var(--s-2) var(--s-3);
+  border-left: 3px solid var(--rule-strong);
+  background: var(--panel);
+  font-size: var(--t-2);
+}
+.ag-mark.is-ok    { border-left-color: var(--ok); }
+.ag-mark.is-maybe { border-left-color: var(--warn); }
+.ag-mark.is-guess { border-left-color: var(--ink-3); border-left-style: dashed; }
+.ag-mark__conf {
+  margin-left: var(--s-2);
+  font-family: var(--f-scale);
+  font-size: var(--t-1);
+  letter-spacing: .05em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+.ag-mark.is-ok .ag-mark__conf    { color: var(--ok); }
+.ag-mark.is-maybe .ag-mark__conf { color: var(--warn); }
+.ag-mark__src {
+  margin-top: 2px;
+  font-family: var(--f-num);
+  font-size: 11px;
+  color: var(--ink-2);
+  line-height: 1.4;
+}
+
+/* Вопрос помощника пользователю */
+.ag-ask {
+  margin-bottom: var(--s-3);
+  padding: var(--s-3);
+  border: 1px solid var(--accent);
+  border-radius: var(--r-2);
+  background: var(--accent-soft);
+}
+.ag-ask__q { margin: 0 0 var(--s-2); font-size: var(--t-2); font-weight: 600; color: var(--ink); }
+.ag-ask__opts { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+.ag-ask__opts:empty { display: none; }
+.ag-ask__own { display: flex; gap: var(--s-2); margin-top: var(--s-2); }
+.ag-ask__own input { flex: 1 1 auto; min-width: 0; }
+.ag-ask.is-answered { border-color: var(--rule); background: var(--panel); }
+.ag-ask.is-answered .ag-ask__q { font-weight: 400; color: var(--ink-3); }
+.ag-ask__answer { font-size: var(--t-2); font-weight: 600; color: var(--ink); }
+
+.ag-presets { gap: var(--s-2); }
+.ag-presets button { font-size: var(--t-1); }
+
+.ag-compose { display: flex; gap: var(--s-2); align-items: flex-end; margin-top: var(--s-3); }
+.ag-compose textarea { flex: 1 1 auto; min-width: 0; min-height: 52px; }
+
+/* ============================================================
+   СПРАВОЧНИКИ
+   ============================================================ */
+
+.ref-src {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 128px;
+  font-family: var(--f-scale);
+  font-size: var(--t-1);
+  font-weight: 600;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+
+.ref-out { margin-top: var(--s-2); max-height: 300px; overflow: auto; }
+.ref-out:empty { display: none; }
+
+/* Строка выдачи — кнопка: она открывает страницу книги, то есть действие.
+   Сбрасываем общую кнопочную форму, оставляя фокус и наведение. */
+.ref-hit {
+  all: unset;
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  padding: var(--s-2);
+  border-bottom: 1px solid var(--rule-2);
+  cursor: pointer;
+  border-radius: var(--r-1);
+  font: inherit;
+  color: var(--ink);
+  text-align: left;
+}
+.ref-hit:hover { background: var(--accent-soft); }
+/* Молекула в выдаче каталога кантов: формула, страница книги, системы */
+.ref-mol { padding: var(--s-2) 0; border-top: 1px solid var(--rule); }
+.ref-mol:first-child { border-top: 0; }
+.ref-page { padding: 0 var(--s-1); min-height: 0; }
+.ref-hit:focus-visible {
+  background: var(--accent-soft);
+  outline: 2px solid var(--accent-line);
+  outline-offset: -2px;
+}
+.ref-hit__title { font-weight: 400; }
+.ref-hit--section .ref-hit__title { font-weight: 600; color: var(--accent); }
+.ref-hit__ex { display: block; color: var(--ink-2); font-size: var(--t-1); margin-top: 2px; line-height: 1.4; }
+
+/* Лучший кандидат NIST: фон, рамка и значок — не только цвет */
+.tbl tr.best { background: var(--ok-soft); }
+.tbl tr.best td:first-child { box-shadow: inset 2px 0 0 var(--ok); font-weight: 600; }
+
+/* ============================================================
+   ТАБЛИЧНЫЕ КАНТЫ
+   ============================================================ */
+
+.overlay-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 168px), 1fr));
+  gap: 2px var(--s-3);
+  margin-top: var(--s-2);
+}
+.overlay-grid label { min-height: 26px; font-size: var(--t-1); }
+.ov-dot {
+  width: 9px; height: 9px;
+  border-radius: 50%;
+  flex: none;
+  border: 1px solid rgba(0,0,0,.15);
+}
+
+/* ============================================================
+   ДВИЖЕНИЕ
+   ============================================================ */
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .001ms !important;
+    transition-duration: .001ms !important;
+  }
+}
+
+/* Метки на графике не перехватывают клики */
+#plot .shapelayer * { pointer-events: none !important; }
