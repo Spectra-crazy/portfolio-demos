@@ -7,6 +7,10 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<div id="demoBanner" style="background:#111;color:#fff;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:12.5px;padding:9px 16px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+  <span><b>Веб-демо «Анализ спектров»</b> · Загружены синтетические спектры плазмы Ar + H2O. График Plotly, поиск пиков, ROI, фон и разметка работают прямо в браузере (в десктопном Electron доступны также бинарные форматы Avantes, NIST, синтез 336 тыс. линий, DOCX-отчеты и AI-агент на 22 инструмента).</span>
+  <span id="demoLoadBadge" style="color:#ffd580;font-weight:600;white-space:nowrap;">Загрузка графика…</span>
+</div>
 <!--
 THESIS: Ответ читают выравниванием шкал. Спектр — главная шкала прибора, справочники
 и метки — дорожки под ней; отказ от сетки одинаковых карточек, где график был одной из шести.
@@ -747,7 +751,7 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
 </main>
 
 <script src="demo-shim.js"></script>
-  <script src="vendor/plotly-2.35.2.min.js"></script>
+  <script src="vendor/plotly-basic-2.35.2.min.js"></script>
 <script src="overview-fig.js"></script>
 <script src="stark.js"></script>
 <script src="calib-epoch.js"></script>

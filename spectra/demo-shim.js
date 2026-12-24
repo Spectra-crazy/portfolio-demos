@@ -140,27 +140,30 @@
     open: async () => null
   };
 
-  // Auto-open the wide demo spectrum once the app populates the file list
-  window.addEventListener("load", () => {
-    const banner = document.createElement("div");
-    banner.style.cssText = "background:#111;color:#fff;font-size:12.5px;padding:8px 16px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;";
-    banner.innerHTML = '<span><b>Веб-демо «Анализ спектров»</b> · Загружены синтетические спектры плазмы Ar + H2O. График Plotly, поиск пиков, ROI, фон и разметка работают прямо в браузере (в десктопном Electron доступны также бинарные форматы Avantes, NIST, синтез 336 тыс. линий, DOCX-отчеты и AI-агент на 22 инструмента).</span>';
-    document.body.prepend(banner);
-
-    setTimeout(() => {
+  // Auto-open the wide demo spectrum as soon as explorer rows render (fast, no window.load wait)
+  let opened = false;
+  let collapsed = false;
+  const timer = setInterval(() => {
+    if (!opened) {
       const row = document.querySelector(".fb-row");
       if (row) {
+        opened = true;
         const cb = row.querySelector('input[type="checkbox"]');
         if (cb && !cb.checked) cb.click();
         else row.click();
       }
-      // Collapse source drawer slightly after spectrum loads so Plotly chart is hero-visible
-      setTimeout(() => {
-        const srcDet = document.querySelector("#sourceDetails, details[open]");
-        if (srcDet && srcDet.open && document.querySelector(".js-plotly-plot")) {
-          srcDet.open = false;
-        }
-      }, 600);
-    }, 500);
-  });
+    }
+    if (opened && !collapsed && document.querySelector(".js-plotly-plot")) {
+      collapsed = true;
+      const srcDet = document.querySelector("#sourceDetails, details[open]");
+      if (srcDet && srcDet.open) srcDet.open = false;
+      const badge = document.getElementById("demoLoadBadge");
+      if (badge) {
+        badge.textContent = "Спектр загружен · можно масштабировать мышью";
+        badge.style.color = "#8ce99a";
+      }
+      clearInterval(timer);
+    }
+  }, 60);
+  setTimeout(() => clearInterval(timer), 15000);
 })();
